@@ -156,7 +156,6 @@ export const AllSongsScreen = () => {
 
             return (
               <SongCard
-                id={item.id}
                 index={index}
                 title={item.title}
                 artistName={artistName}

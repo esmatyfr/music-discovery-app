@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {StyleSheet,Text,View,ScrollView,FlatList,TouchableOpacity} from "react-native";
 import LinearGradient from "react-native-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
@@ -34,7 +34,7 @@ export const HomeScreen = () => {
   const [isSongsError, setIsSongsError] = useState(false);
 
   // SANATÇILARI ÇEK VE BAŞARILIYSA DEPOYA YAZ
-  const fetchOnlyArtists = async () => {
+  const fetchOnlyArtists = useCallback(async () => {
     setIsArtistsLoading(true);
     setIsArtistsError(false);
     try {
@@ -49,10 +49,10 @@ export const HomeScreen = () => {
     } finally {
       setIsArtistsLoading(false);
     }
-  };
+  }, []);
 
   // ALBÜMLERİ ÇEK VE BAŞARILIYSA DEPOYA YAZ
-  const fetchOnlyAlbums = async () => {
+  const fetchOnlyAlbums = useCallback(async () => {
     setIsAlbumsLoading(true);
     setIsAlbumsError(false);
     try {
@@ -67,10 +67,10 @@ export const HomeScreen = () => {
     } finally {
       setIsAlbumsLoading(false);
     }
-  };
+  }, []);
 
   // ŞARKILARI ÇEK VE BAŞARILIYSA DEPOYA YAZ
-  const fetchOnlySongs = async () => {
+  const fetchOnlySongs = useCallback(async () => {
     setIsSongsLoading(true);
     setIsSongsError(false);
     try {
@@ -85,10 +85,10 @@ export const HomeScreen = () => {
     } finally {
       setIsSongsLoading(false);
     }
-  };
+  }, []);
 
   // Önce depodan oku anında ekrana bas ardından arka planda API'ye çık
-  const fetchAllHomeData = async () => {
+  const fetchAllHomeData = useCallback(async () => {
     try {
       const cached = await getHomeCache();
       if (cached?.artists && cached.artists.length > 0) {
@@ -107,11 +107,11 @@ export const HomeScreen = () => {
     await fetchOnlyArtists();
     await fetchOnlyAlbums();
     await fetchOnlySongs();
-  };
+  }, [fetchOnlyArtists, fetchOnlyAlbums, fetchOnlySongs]);
 
   useEffect(() => {
     fetchAllHomeData();
-  }, []);
+  }, [fetchAllHomeData]);
 
   // Son görüntülenenler
   const renderRecentlyViewed = () => {
@@ -354,7 +354,6 @@ export const HomeScreen = () => {
               return (
                 <SongCard
                   key={item.id || index.toString()}
-                  id={item.id}
                   index={index}
                   title={item.title}
                   artistName={artistName}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {View,Text,StyleSheet,TouchableOpacity,ScrollView,} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
@@ -28,7 +28,7 @@ export const ArtistDetailScreen = () => {
   const [showAllAlbums, setShowAllAlbums] = useState<boolean>(false);
   const [showAllSongs, setShowAllSongs] = useState<boolean>(false);
 
-  const fetchArtistDetails = async () => {
+  const fetchArtistDetails = useCallback(async () => {
     if (!artistId) return;
     setIsLoading(true);
     setIsError(false);
@@ -50,11 +50,11 @@ export const ArtistDetailScreen = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [artistId]);
 
   useEffect(() => {
     fetchArtistDetails();
-  }, [artistId]);
+  }, [fetchArtistDetails]);
 
   if (isLoading) {
     return (

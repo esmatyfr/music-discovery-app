@@ -58,7 +58,12 @@ export const AllArtistsScreen = () => {
       if (newArtists.length === 0) {
         setHasMore(false);
       } else {
-        setExploreArtists((prev) => [...prev, ...newArtists]); 
+        // Aynı sanatçı iki sayfada da gelebiliyor; listede zaten olanları eklemiyoruz (aynı key uyarısını da önler)
+        setExploreArtists((prev) => {
+          const existingIds = new Set(prev.map((a) => a.id));
+          const uniqueNewArtists = newArtists.filter((a) => !existingIds.has(a.id));
+          return [...prev, ...uniqueNewArtists];
+        });
         setOffset(nextOffset);
         if (newArtists.length < PAGE_LIMIT) {
           setHasMore(false);
@@ -136,7 +141,7 @@ export const AllArtistsScreen = () => {
             <ArtistListItem
               name={item.name}
               country={item.country || "GLOBAL"}
-              type={item["type"] || item.tags?.[0]?.name || "GROUP"}
+              type={item.type || item.tags?.[0]?.name || "GROUP"}
               height={itemHeight}
               onPress={() => handleArtistPress(item)}
             />

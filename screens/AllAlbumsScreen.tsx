@@ -63,7 +63,12 @@ export const AllAlbumsScreen = () => {
       if (newAlbums.length === 0) {
         setHasMore(false);
       } else {
-        setExploreAlbums((prev) => [...prev, ...newAlbums]);
+        // Aynı albüm iki sayfada da gelebiliyor; listede zaten olanları eklemiyoruz (aynı key uyarısını da önler)
+        setExploreAlbums((prev) => {
+          const existingIds = new Set(prev.map((a) => a.id));
+          const uniqueNewAlbums = newAlbums.filter((a) => !existingIds.has(a.id));
+          return [...prev, ...uniqueNewAlbums];
+        });
         setOffset(nextOffset);
         if (newAlbums.length < PAGE_LIMIT) {
           setHasMore(false);

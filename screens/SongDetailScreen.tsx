@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {View,Text,StyleSheet,TouchableOpacity,ScrollView} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
@@ -27,7 +27,7 @@ export const SongDetailScreen = () => {
   const [isError, setIsError] = useState<boolean>(false);
   
   //  Ekran mount edildiğinde veya songId değiştiğinde asenkron olarak tetiklenir
-  const fetchSongData = async () => {
+  const fetchSongData = useCallback(async () => {
     if (!songId) return;
 
     setIsLoading(true);
@@ -42,10 +42,10 @@ export const SongDetailScreen = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [songId]);
   useEffect(() => {
     fetchSongData();
-  }, [songId]);
+  }, [fetchSongData]);
   
   if (isLoading) {
     return (

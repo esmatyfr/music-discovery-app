@@ -5,7 +5,6 @@ import { SquareImage } from "./SquareImage";
 import { COLORS } from "../constants/theme";
 
 interface SongCardProps {
-  id: string;
   index?: number;
   title: string;
   artistName?: string;
@@ -16,7 +15,7 @@ interface SongCardProps {
   onFavoritePress?: () => void;
 }
 
-export const SongCard = ({id,index,title, artistName = "Bilinmeyen Sanatçı",releaseId,durationMs,onPress,isFavorite = false,onFavoritePress,}: SongCardProps) => {
+export const SongCard = ({index,title, artistName = "Bilinmeyen Sanatçı",releaseId,durationMs,onPress,isFavorite = false,onFavoritePress,}: SongCardProps) => {
   const imageUrl = getCoverUrl(releaseId);
 
   return (
