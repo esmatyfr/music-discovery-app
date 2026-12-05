@@ -3,13 +3,14 @@ import { View,Text,StyleSheet,TouchableOpacity,FlatList,useWindowDimensions,Acti
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AlbumCard } from "../components/AlbumCard";
 import { StateView } from "../components/StateView";
-import { getExploreAlbums, getAlbumImage } from "../api/client";
+import { getExploreAlbums, getCoverUrl, getArtistName } from "../api/client";
 import { addRecentlyViewed, UnifiedMusicItem } from "../storage";
 import { COLORS } from "../constants/theme";
 import { useNavigation } from "@react-navigation/native";
+import { MBRelease } from "../api/types";
 
 export const AllAlbumsScreen = () => {
-  const [exploreAlbums, setExploreAlbums] = useState<any[]>([]);
+  const [exploreAlbums, setExploreAlbums] = useState<MBRelease[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isError, setIsError] = useState<boolean>(false);
   // API'ye "Kaldığım yerden sonraki verileri getir" der. İlk başta 0'dır (ilk 16 albüm), sayfa aşağı kaydırıldıkça 16, 32, 48 şeklinde artar.
@@ -34,8 +35,7 @@ export const AllAlbumsScreen = () => {
     setHasMore(true);
 
     try {
-      const data = await getExploreAlbums("tag:rock", PAGE_LIMIT, 0);
-      const albums = Array.isArray(data) ? data : data?.releases || [];
+      const albums = await getExploreAlbums("tag:rock", PAGE_LIMIT, 0);
       setExploreAlbums(albums);
       if (albums.length < PAGE_LIMIT) {
         setHasMore(false);
@@ -55,8 +55,7 @@ export const AllAlbumsScreen = () => {
     const nextOffset = offset + PAGE_LIMIT;
 
     try {
-      const data = await getExploreAlbums("tag:rock", PAGE_LIMIT, nextOffset);
-      const newAlbums = Array.isArray(data) ? data : data?.releases || [];
+      const newAlbums = await getExploreAlbums("tag:rock", PAGE_LIMIT, nextOffset);
 
       if (newAlbums.length === 0) {
         setHasMore(false);
@@ -78,15 +77,15 @@ export const AllAlbumsScreen = () => {
     fetchAlbums();
   }, []);
   // karta tıklayınca son görüntülenenler listesine eklemek için
-  const handleAlbumPress = async (album: any) => {
-    const coverUrl = await getAlbumImage(album.id, album.title);
-    const artistName = album["artist-credit"]?.[0]?.name || "Bilinmeyen Sanatçı";
+  const handleAlbumPress = async (album: MBRelease) => {
+    const coverUrl = getCoverUrl(album.id);
+    const artistName = getArtistName(album["artist-credit"]);
 
     const newItem: UnifiedMusicItem = {
       id: album.id,
       name: album.title,
       type: "release",
-      imageUrl: coverUrl || undefined,
+      imageUrl: coverUrl,
       subtitle: `${artistName.toUpperCase()} • ${album.date ? album.date.substring(0, 4) : "ALBUM"}`,
     };
 
@@ -141,7 +140,7 @@ export const AllAlbumsScreen = () => {
             <AlbumCard
               id={item.id}
               title={item.title}
-              artistName={item["artist-credit"]?.[0]?.name || "Sanatçı"}
+              artistName={getArtistName(item["artist-credit"], "Sanatçı")}
               year={item.date ? item.date.substring(0, 4) : undefined}
               size={itemSize}
               onPress={() => handleAlbumPress(item)}

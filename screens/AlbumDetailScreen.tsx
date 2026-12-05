@@ -4,11 +4,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
 
 import { useMusic } from "../storage/MusicContext";
-import { getAlbumDetails, formatDuration } from "../api/client";
+import { getAlbumDetails, formatDuration, getCoverUrl } from "../api/client";
 import { StateView } from "../components/StateView";
 import { SquareImage } from "../components/SquareImage";
 import { COLORS } from "../constants/theme";
 import { UnifiedMusicItem } from "../storage";
+import { MBReleaseDetail, AlbumTrack } from "../api/types";
 
 export const AlbumDetailScreen = () => {
   const route = useRoute<any>();
@@ -17,8 +18,8 @@ export const AlbumDetailScreen = () => {
 
   const { isFav, toggleFav, openDetail } = useMusic();
 
-  const [albumData, setAlbumData] = useState<any | null>(null);
-  const [tracks, setTracks] = useState<any[]>([]);
+  const [albumData, setAlbumData] = useState<MBReleaseDetail | null>(null);
+  const [tracks, setTracks] = useState<AlbumTrack[]>([]);
   const [artistName, setArtistName] = useState<string>("");
   const [releaseYear, setReleaseYear] = useState<string>("");
   const [totalDurationMs, setTotalDurationMs] = useState<number>(0);
@@ -75,9 +76,7 @@ export const AlbumDetailScreen = () => {
 
   const coverUrl =
     imageUrl ||
-    (albumId
-      ? `https://coverartarchive.org/release/${albumId}/front-250`
-      : undefined);
+    (getCoverUrl(albumId));
 
   const displayedTracks = showAllTracks ? tracks : tracks.slice(0, 7);
 
@@ -153,7 +152,7 @@ export const AlbumDetailScreen = () => {
               {displayedTracks.map((track, index) => {
                 const songItem: UnifiedMusicItem = {
                   id: track.id,
-                  name: track.title,
+                  name: track.title || "İsimsiz Şarkı",
                   type: "recording",
                   imageUrl: coverUrl,
                   subtitle: (artistName || "ŞARKI").toUpperCase(),

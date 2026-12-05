@@ -9,6 +9,9 @@ import { SquareImage } from "../components/SquareImage";
 import { COLORS } from "../constants/theme";
 import { UnifiedMusicItem } from "../storage";
 
+// getSongDetails fonksiyonunun döndürdüğü nesnenin tipini kendisinden çıkarıyoruz, ayrıca elle yazmaya gerek kalmıyor
+type SongDetails = Awaited<ReturnType<typeof getSongDetails>>;
+
 export const SongDetailScreen = () => {
   // Bir önceki ekrandan taşınan ID ve metinleri alıyoruz.
   const route = useRoute<any>();
@@ -18,7 +21,7 @@ export const SongDetailScreen = () => {
   // Global favori fonksiyonları
   const { isFav, toggleFav } = useMusic();
 
-  const [songDetails, setSongDetails] = useState<any | null>(null);
+  const [songDetails, setSongDetails] = useState<SongDetails | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isError, setIsError] = useState<boolean>(false);
   

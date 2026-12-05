@@ -4,12 +4,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import Feather from "@react-native-vector-icons/feather";
 import { useMusic } from "../storage/MusicContext";
-import { searchAllMusic, formatDuration } from "../api/client";
+import { searchAllMusic, formatDuration, getCoverUrl, getArtistName } from "../api/client";
 import { SearchBar } from "../components/SearchBar";
 import { RoundImage } from "../components/RoundImage";
 import { SquareImage } from "../components/SquareImage";
 import { StateView } from "../components/StateView";
 import { COLORS } from "../constants/theme";
+import { MBArtist, MBRelease, MBRecording } from "../api/types";
 
 type FilterTab = "Tümü" | "Sanatçılar" | "Albümler" | "Şarkılar";
 
@@ -24,9 +25,9 @@ export const SearchScreen = () => {
   // Sonuçlar içinde sekme kısmı
   const [activeTab, setActiveTab] = useState<FilterTab>("Tümü");
   // artists / albums / songs: Arama sonucu dönerler
-  const [artists, setArtists] = useState<any[]>([]);
-  const [albums, setAlbums] = useState<any[]>([]);
-  const [songs, setSongs] = useState<any[]>([]);
+  const [artists, setArtists] = useState<MBArtist[]>([]);
+  const [albums, setAlbums] = useState<MBRelease[]>([]);
+  const [songs, setSongs] = useState<MBRecording[]>([]);
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [hasSearched, setHasSearched] = useState<boolean>(false);
@@ -52,7 +53,7 @@ export const SearchScreen = () => {
     }
   };
 
-  const handleArtistPress = (artist: any) => {
+  const handleArtistPress = (artist: MBArtist) => {
     openDetail({
         id: artist.id,
         name: artist.name,
@@ -62,12 +63,10 @@ export const SearchScreen = () => {
     );
   };
 
-  const handleAlbumPress = (album: any) => {
-    const coverUrl = album.id
-      ? `https://coverartarchive.org/release/${album.id}/front-250`
-      : undefined;
+  const handleAlbumPress = (album: MBRelease) => {
+    const coverUrl = getCoverUrl(album.id);
     const artistName =
-      album["artist-credit"]?.[0]?.name || "Bilinmeyen Sanatçı";
+      getArtistName(album["artist-credit"]);
     openDetail({
         id: album.id,
         name: album.title,
@@ -78,13 +77,11 @@ export const SearchScreen = () => {
     );
   };
 
-  const handleSongPress = (song: any) => {
+  const handleSongPress = (song: MBRecording) => {
     const releaseId = song.releases?.[0]?.id;
-    const coverUrl = releaseId
-      ? `https://coverartarchive.org/release/${releaseId}/front-250`
-      : undefined;
+    const coverUrl = getCoverUrl(releaseId);
     const artistName =
-      song["artist-credit"]?.[0]?.name || "Bilinmeyen Sanatçı";
+      getArtistName(song["artist-credit"]);
     openDetail({
         id: song.id,
         name: song.title,
@@ -203,11 +200,9 @@ export const SearchScreen = () => {
               <View style={styles.sectionBlock}>
                 <Text style={styles.sectionHeading}>ALBUMS</Text>
                 {albums.slice(0, activeTab === "Tümü" ? 3 : 15).map((album) => {
-                  const coverUrl = album.id
-                    ? `https://coverartarchive.org/release/${album.id}/front-250`
-                    : undefined;
+                  const coverUrl = getCoverUrl(album.id);
                   const artist =
-                    album["artist-credit"]?.[0]?.name || "Bilinmeyen Sanatçı";
+                    getArtistName(album["artist-credit"]);
                   const year = album.date ? album.date.substring(0, 4) : "";
 
                   return (
@@ -241,11 +236,9 @@ export const SearchScreen = () => {
                 <Text style={styles.sectionHeading}>SONGS</Text>
                 {songs.slice(0, activeTab === "Tümü" ? 5 : 20).map((song) => {
                   const releaseId = song.releases?.[0]?.id;
-                  const coverUrl = releaseId
-                    ? `https://coverartarchive.org/release/${releaseId}/front-250`
-                    : undefined;
+                  const coverUrl = getCoverUrl(releaseId);
                   const artist =
-                    song["artist-credit"]?.[0]?.name || "Bilinmeyen Sanatçı";
+                    getArtistName(song["artist-credit"]);
 
                   return (
                     <TouchableOpacity

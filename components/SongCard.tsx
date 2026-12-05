@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
-import { formatDuration } from "../api/client";
+import { formatDuration, getCoverUrl } from "../api/client";
 import { SquareImage } from "./SquareImage";
 import { COLORS } from "../constants/theme";
 
@@ -17,9 +17,7 @@ interface SongCardProps {
 }
 
 export const SongCard = ({id,index,title, artistName = "Bilinmeyen Sanatçı",releaseId,durationMs,onPress,isFavorite = false,onFavoritePress,}: SongCardProps) => {
-  const imageUrl = releaseId
-    ? `https://coverartarchive.org/release/${releaseId}/front-250`
-    : undefined;
+  const imageUrl = getCoverUrl(releaseId);
 
   return (
     <TouchableOpacity

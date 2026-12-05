@@ -4,12 +4,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import LinearGradient from "react-native-linear-gradient";
 import { useMusic } from "../storage/MusicContext";
-import { getFullArtistData, formatDuration } from "../api/client";
+import { getFullArtistData, formatDuration, getCoverUrl } from "../api/client";
 import { StateView } from "../components/StateView";
 import { SquareImage } from "../components/SquareImage";
 import { RoundImage } from "../components/RoundImage";
 import { COLORS } from "../constants/theme";
 import { UnifiedMusicItem } from "../storage";
+import { MBArtistDetail, MBRelease, MBRecording } from "../api/types";
 
 export const ArtistDetailScreen = () => {
   const route = useRoute<any>();
@@ -17,9 +18,9 @@ export const ArtistDetailScreen = () => {
   const { artistId, artistName, imageUrl } = route.params || {};
   
   const { isFav, toggleFav, openDetail } = useMusic();
-  const [artistData, setArtistData] = useState<any | null>(null);
-  const [albums, setAlbums] = useState<any[]>([]);
-  const [songs, setSongs] = useState<any[]>([]);
+  const [artistData, setArtistData] = useState<MBArtistDetail | null>(null);
+  const [albums, setAlbums] = useState<MBRelease[]>([]);
+  const [songs, setSongs] = useState<MBRecording[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isError, setIsError] = useState<boolean>(false);
 
@@ -36,7 +37,7 @@ export const ArtistDetailScreen = () => {
       setAlbums(data.albums || []);
 
       const validSongs = (data.songs || []).filter(
-        (song: any) =>
+        (song) =>
           song.title &&
           !song.title.toLowerCase().includes("interview") &&
           !song.title.toLowerCase().includes("announcement")
@@ -154,7 +155,7 @@ export const ArtistDetailScreen = () => {
 
               {artistData?.tags && artistData.tags.length > 0 && (
                 <View style={styles.tagsRow}>
-                  {artistData.tags.slice(0, 4).map((tag: any, index: number) => (
+                  {artistData.tags.slice(0, 4).map((tag, index) => (
                     <View key={index} style={styles.tagChip}>
                       <Text style={styles.tagChipText}>{tag.name}</Text>
                     </View>
@@ -175,9 +176,7 @@ export const ArtistDetailScreen = () => {
 
             <View style={styles.albumGrid}>
               {displayedAlbums.map((album) => {
-                const coverUrl = album.id
-                  ? `https://coverartarchive.org/release/${album.id}/front-250`
-                  : undefined;
+                const coverUrl = getCoverUrl(album.id);
                 const year = album.date ? album.date.substring(0, 4) : "";
 
                 return (
@@ -237,9 +236,7 @@ export const ArtistDetailScreen = () => {
                 const releaseId = song.releases?.[0]?.id;
                 const currentArtistName =
                   artistData?.name || artistName || "Sanatçı";
-                const coverUrl = releaseId
-                  ? `https://coverartarchive.org/release/${releaseId}/front-250`
-                  : undefined;
+                const coverUrl = getCoverUrl(releaseId);
 
                 const songItem: UnifiedMusicItem = {
                   id: song.id,

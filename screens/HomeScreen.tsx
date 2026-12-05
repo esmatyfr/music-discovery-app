@@ -10,17 +10,18 @@ import { SongCard } from "../components/SongCard";
 import { StateView } from "../components/StateView";
 import { COLORS, SPACING } from "../constants/theme";
 import { useMusic } from "../storage/MusicContext";
-import { getExploreArtists,getArtistImage,getExploreAlbums,getExploreSongs} from "../api/client";
+import { getExploreArtists, getArtistImage, getExploreAlbums, getExploreSongs, getCoverUrl, getArtistName } from "../api/client";
 import { UnifiedMusicItem } from "../storage";
 import { saveHomeCache, getHomeCache } from "../storage/index";
+import { MBArtist, MBRelease, MBRecording } from "../api/types";
 
 export const HomeScreen = () => {
   const { recentlyViewed, clearRecent, isFav, toggleFav, openDetail } = useMusic();
   const navigation = useNavigation<any>();
 
-  const [exploreArtists, setExploreArtists] = useState<any[]>([]);
-  const [exploreAlbums, setExploreAlbums] = useState<any[]>([]);
-  const [exploreSongs, setExploreSongs] = useState<any[]>([]);
+  const [exploreArtists, setExploreArtists] = useState<MBArtist[]>([]);
+  const [exploreAlbums, setExploreAlbums] = useState<MBRelease[]>([]);
+  const [exploreSongs, setExploreSongs] = useState<MBRecording[]>([]);
 
   const [isArtistsLoading, setIsArtistsLoading] = useState(false);
   const [isArtistsError, setIsArtistsError] = useState(false);
@@ -36,8 +37,7 @@ export const HomeScreen = () => {
     setIsArtistsLoading(true);
     setIsArtistsError(false);
     try {
-      const data = await getExploreArtists("tag:rock", 5, 0);
-      const artists = Array.isArray(data) ? data : data?.artists || [];
+      const artists = await getExploreArtists("tag:rock", 5, 0);
       if (artists.length > 0) {
         setExploreArtists(artists);
         await saveHomeCache({ artists });
@@ -55,8 +55,7 @@ export const HomeScreen = () => {
     setIsAlbumsLoading(true);
     setIsAlbumsError(false);
     try {
-      const data = await getExploreAlbums("tag:rock", 5, 0);
-      const albums = Array.isArray(data) ? data : data?.releases || [];
+      const albums = await getExploreAlbums("tag:rock", 5, 0);
       if (albums.length > 0) {
         setExploreAlbums(albums);
         await saveHomeCache({ albums });
@@ -74,8 +73,7 @@ export const HomeScreen = () => {
     setIsSongsLoading(true);
     setIsSongsError(false);
     try {
-      const data = await getExploreSongs("tag:rock", 5, 0);
-      const songs = Array.isArray(data) ? data : data?.recordings || [];
+      const songs = await getExploreSongs("tag:rock", 5, 0);
       if (songs.length > 0) {
         setExploreSongs(songs);
         await saveHomeCache({ songs });
@@ -280,9 +278,7 @@ export const HomeScreen = () => {
             contentContainerStyle={styles.scrollContent}
             renderItem={({ item }) => {
               const artistName =
-                item["artist-credit"]?.[0]?.name ||
-                item["artist-credit"]?.[0]?.artist?.name ||
-                "Sanatçı";
+                getArtistName(item["artist-credit"], "Sanatçı");
 
               return (
                 <AlbumCard
@@ -297,9 +293,7 @@ export const HomeScreen = () => {
                         id: item.id,
                         name: item.title,
                         type: "release",
-                        imageUrl: item.id
-                          ? `https://coverartarchive.org/release/${item.id}/front-250`
-                          : undefined,
+                        imageUrl: getCoverUrl(item.id),
                         subtitle: artistName.toUpperCase(),
                       },
                       navigation
@@ -346,17 +340,13 @@ export const HomeScreen = () => {
             {exploreSongs.map((item, index) => {
               const releaseId = item.releases?.[0]?.id;
               const artistName =
-                item["artist-credit"]?.[0]?.name ||
-                item["artist-credit"]?.[0]?.artist?.name ||
-                "Sanatçı";
+                getArtistName(item["artist-credit"], "Sanatçı");
 
               const songItem: UnifiedMusicItem = {
                 id: item.id,
                 name: item.title,
                 type: "recording",
-                imageUrl: releaseId
-                  ? `https://coverartarchive.org/release/${releaseId}/front-250`
-                  : undefined,
+                imageUrl: getCoverUrl(releaseId),
                 subtitle: artistName.toUpperCase(),
               };
 

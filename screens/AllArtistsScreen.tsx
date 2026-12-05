@@ -7,9 +7,10 @@ import { getExploreArtists, getArtistImage } from "../api/client";
 import { addRecentlyViewed, UnifiedMusicItem } from "../storage";
 import { COLORS } from "../constants/theme";
 import { useNavigation } from "@react-navigation/native";
+import { MBArtist } from "../api/types";
 
 export const AllArtistsScreen = () => {
-  const [exploreArtists, setExploreArtists] = useState<any[]>([]);
+  const [exploreArtists, setExploreArtists] = useState<MBArtist[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isError, setIsError] = useState<boolean>(false);
   const [offset, setOffset] = useState<number>(0);
@@ -29,8 +30,7 @@ export const AllArtistsScreen = () => {
     setHasMore(true);
 
     try {
-      const data = await getExploreArtists("tag:rock", PAGE_LIMIT, 0);
-      const artists = Array.isArray(data) ? data : data?.artists || [];
+      const artists = await getExploreArtists("tag:rock", PAGE_LIMIT, 0);
       setExploreArtists(artists);
       if (artists.length < PAGE_LIMIT) {
         setHasMore(false); 
@@ -50,8 +50,7 @@ export const AllArtistsScreen = () => {
     const nextOffset = offset + PAGE_LIMIT;
 
     try {
-      const data = await getExploreArtists("tag:rock", PAGE_LIMIT, nextOffset);
-      const newArtists = Array.isArray(data) ? data : data?.artists || [];
+      const newArtists = await getExploreArtists("tag:rock", PAGE_LIMIT, nextOffset);
 
       if (newArtists.length === 0) {
         setHasMore(false);
@@ -73,7 +72,7 @@ export const AllArtistsScreen = () => {
     fetchArtists();
   }, []);
 
-  const handleArtistPress = async (artist: any) => {
+  const handleArtistPress = async (artist: MBArtist) => {
     const realImageUrl = await getArtistImage(artist.name);
 
     const newItem: UnifiedMusicItem = {

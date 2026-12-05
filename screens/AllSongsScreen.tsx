@@ -3,16 +3,17 @@ import {View,Text,StyleSheet,TouchableOpacity,FlatList,ActivityIndicator} from "
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SongCard } from "../components/SongCard";
 import { StateView } from "../components/StateView";
-import { getExploreSongs } from "../api/client";
+import { getExploreSongs, getCoverUrl, getArtistName } from "../api/client";
 import { UnifiedMusicItem } from "../storage";
 import { useMusic } from "../storage/MusicContext";
 import { COLORS } from "../constants/theme";
 import { useNavigation } from "@react-navigation/native";
+import { MBRecording } from "../api/types";
 
 export const AllSongsScreen = () => {
   const { addToRecent, isFav, toggleFav } = useMusic();
 
-  const [songs, setSongs] = useState<any[]>([]);
+  const [songs, setSongs] = useState<MBRecording[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isError, setIsError] = useState<boolean>(false);
 
@@ -30,8 +31,7 @@ export const AllSongsScreen = () => {
     setHasMore(true);
 
     try {
-      const data = await getExploreSongs("tag:rock", PAGE_LIMIT, 0);
-      const songList = Array.isArray(data) ? data : data?.recordings || [];
+      const songList = await getExploreSongs("tag:rock", PAGE_LIMIT, 0);
       setSongs(songList);
       if (songList.length < PAGE_LIMIT) {
         setHasMore(false);
@@ -51,15 +51,14 @@ export const AllSongsScreen = () => {
     const nextOffset = offset + PAGE_LIMIT;
 
     try {
-      const data = await getExploreSongs("tag:rock", PAGE_LIMIT, nextOffset);
-      const newSongs = Array.isArray(data) ? data : data?.recordings || [];
+      const newSongs = await getExploreSongs("tag:rock", PAGE_LIMIT, nextOffset);
 
       if (newSongs.length === 0) {
         setHasMore(false);
       } else {
         setSongs((prev) => {
           const existingIds = new Set(prev.map((s) => s.id));
-          const uniqueNewSongs = newSongs.filter((s: any) => !existingIds.has(s.id));
+          const uniqueNewSongs = newSongs.filter((s) => !existingIds.has(s.id));
           return [...prev, ...uniqueNewSongs];
         });
 
@@ -79,13 +78,11 @@ export const AllSongsScreen = () => {
     fetchSongs();
   }, []);
 
-  const handleSongPress = async (song: any) => {
+  const handleSongPress = async (song: MBRecording) => {
     const releaseId = song.releases?.[0]?.id;
-    const artistName = song["artist-credit"]?.[0]?.name || "Bilinmeyen Sanatçı";
+    const artistName = getArtistName(song["artist-credit"]);
     const albumName = song.releases?.[0]?.title || "SINGLE";
-    const coverUrl = releaseId
-      ? `https://coverartarchive.org/release/${releaseId}/front-250`
-      : undefined;
+    const coverUrl = getCoverUrl(releaseId);
 
     const newItem: UnifiedMusicItem = {
       id: song.id,
@@ -143,13 +140,9 @@ export const AllSongsScreen = () => {
           renderItem={({ item, index }) => {
             const releaseId = item.releases?.[0]?.id;
             const artistName =
-              item["artist-credit"]?.[0]?.name ||
-              item["artist-credit"]?.[0]?.artist?.name ||
-              "Sanatçı";
+              getArtistName(item["artist-credit"], "Sanatçı");
             const albumName = item.releases?.[0]?.title || "SINGLE";
-            const coverUrl = releaseId
-              ? `https://coverartarchive.org/release/${releaseId}/front-250`
-              : undefined;
+            const coverUrl = getCoverUrl(releaseId);
 
             const songItem: UnifiedMusicItem = {
               id: item.id,
