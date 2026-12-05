@@ -119,23 +119,27 @@ export const getExploreSongs = async (
 };
 
   // SearchScreen ekranında her harf yazıldığında ayrı ayrı 3 fonksiyon çağırmak yerine tek bir fonksiyonla Sanatçı, Albüm ve Şarkıları paralel olarak çekeriz.
+// Promise.allSettled: biri hata verse bile diğerlerinin sonucunu bekler. Böylece sadece şarkı araması
+// başarısız olursa sanatçı ve albümleri yine gösterebiliyoruz.
 export const searchAllMusic = async (searchQuery: string) => {
-  try {
-    const [artists, albums, songs] = await Promise.all([
-      getExploreArtists(escapeSearchQuery(searchQuery), 10).catch(() => []),
-      getExploreAlbums(escapeSearchQuery(searchQuery), 10).catch(() => []),
-      getExploreSongs(escapeSearchQuery(searchQuery), 15).catch(() => []),
-    ]);
+  const safeQuery = escapeSearchQuery(searchQuery);
+  const [artists, albums, songs] = await Promise.allSettled([
+    getExploreArtists(safeQuery, 10),
+    getExploreAlbums(safeQuery, 10),
+    getExploreSongs(safeQuery, 15),
+  ]);
 
-    return {
-      artists: artists || [],
-      albums: albums || [],
-      songs: songs || [],
-    };
-  } catch (error) {
-    console.error("Birleşik arama hatası:", error);
-    return { artists: [], albums: [], songs: [] };
+  // Üçü birden başarısızsa (internet yok gibi) hatayı ekrana iletiyoruz.
+  // Eskiden burada boş liste dönüyordu ve kullanıcı "Sonuç bulunamadı" görüyordu.
+  if (artists.status === "rejected" && albums.status === "rejected" && songs.status === "rejected") {
+    throw new Error("Arama yapılamadı, bağlantıyı kontrol edin.");
   }
+
+  return {
+    artists: artists.status === "fulfilled" ? artists.value : [],
+    albums: albums.status === "fulfilled" ? albums.value : [],
+    songs: songs.status === "fulfilled" ? songs.value : [],
+  };
 };
 
 // Deezer üzerinden sanatçı görseli

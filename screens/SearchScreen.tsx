@@ -31,6 +31,7 @@ export const SearchScreen = () => {
   const [songs, setSongs] = useState<MBRecording[]>([]);
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isError, setIsError] = useState<boolean>(false);
   const [hasSearched, setHasSearched] = useState<boolean>(false);
 
   const handleSearch = async () => {
@@ -39,6 +40,7 @@ export const SearchScreen = () => {
 
     Keyboard.dismiss();
     setIsLoading(true);
+    setIsError(false);
     setHasSearched(true);
     setSearchedQuery(trimmedQuery);
 
@@ -49,6 +51,11 @@ export const SearchScreen = () => {
       setSongs(results.songs || []);
     } catch (error) {
       console.error("Arama gerçekleştirilemedi:", error);
+      // Eski sonuçlar ekranda kalmasın, hata ekranı gösterilsin
+      setArtists([]);
+      setAlbums([]);
+      setSongs([]);
+      setIsError(true);
     } finally {
       setIsLoading(false);
     }
@@ -151,8 +158,19 @@ export const SearchScreen = () => {
           <StateView type="loading" />
         </View>
       )}
-      {/* DArama yapıldı ama hiçbir sonuç bulunamadıysa */}
-      {!isLoading && hasSearched && totalResults === 0 && (
+      {/* Arama isteği başarısız olduysa (internet yok vb.) */}
+      {!isLoading && isError && (
+        <View style={styles.emptyContainer}>
+          <StateView
+            type="error"
+            title="Arama Yapılamadı"
+            subtitle="Bağlantınızı kontrol edip tekrar deneyin."
+            onRetry={handleSearch}
+          />
+        </View>
+      )}
+      {/* Arama yapıldı ama hiçbir sonuç bulunamadıysa */}
+      {!isLoading && !isError && hasSearched && totalResults === 0 && (
         <View style={styles.emptyContainer}>
           <StateView
             type="empty"

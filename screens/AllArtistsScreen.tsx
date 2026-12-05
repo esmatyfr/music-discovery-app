@@ -3,7 +3,7 @@ import {View,Text,StyleSheet,TouchableOpacity,FlatList,useWindowDimensions,Activ
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArtistListItem } from "../components/ArtistListItem";
 import { StateView } from "../components/StateView";
-import { getExploreArtists, getArtistImage, formatArtistType } from "../api/client";
+import { getExploreArtists, formatArtistType } from "../api/client";
 import { UnifiedMusicItem } from "../storage";
 import { useMusic } from "../storage/MusicContext";
 import { COLORS } from "../constants/theme";
@@ -80,14 +80,14 @@ export const AllArtistsScreen = () => {
     fetchArtists();
   }, []);
 
-  const handleArtistPress = async (artist: MBArtist) => {
-    const realImageUrl = await getArtistImage(artist.name);
+  // Görseli ArtistListItem zaten indirdi; tekrar Deezer'a sormadan kullanıyoruz
+  const handleArtistPress = async (artist: MBArtist, imageUrl?: string) => {
 
     const newItem: UnifiedMusicItem = {
       id: artist.id,
       name: artist.name,
       type: "artist",
-      imageUrl: realImageUrl || undefined,
+      imageUrl,
       subtitle: artist.tags?.[0]?.name?.toUpperCase() || "SANATÇI",
     };
 
@@ -143,7 +143,7 @@ export const AllArtistsScreen = () => {
               country={item.country}
               type={formatArtistType(item.type)}
               height={itemHeight}
-              onPress={() => handleArtistPress(item)}
+              onPress={(imageUrl) => handleArtistPress(item, imageUrl)}
             />
           )}
         />

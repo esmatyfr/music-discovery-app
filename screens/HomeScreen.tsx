@@ -10,7 +10,7 @@ import { SongCard } from "../components/SongCard";
 import { StateView } from "../components/StateView";
 import { COLORS, SPACING } from "../constants/theme";
 import { useMusic } from "../storage/MusicContext";
-import { getExploreArtists, getArtistImage, getExploreAlbums, getExploreSongs, getCoverUrl, getArtistName } from "../api/client";
+import { getExploreArtists, getExploreAlbums, getExploreSongs, getCoverUrl, getArtistName } from "../api/client";
 import { UnifiedMusicItem } from "../storage";
 import { saveHomeCache, getHomeCache } from "../storage/index";
 import { MBArtist, MBRelease, MBRecording } from "../api/types";
@@ -220,9 +220,8 @@ export const HomeScreen = () => {
                 genre={item.tags?.[0]?.name}
                 country={item.country}
                 width={115}
-                onPress={async () => {
-                  const imageUrl =
-                    (await getArtistImage(item.name)) || undefined;
+                onPress={(imageUrl) => {
+                  // Görseli kart zaten indirdi; tekrar Deezer'a sormadan direkt detay sayfasını açıyoruz
                   openDetail(
                     {
                       id: item.id,

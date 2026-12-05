@@ -9,7 +9,7 @@ interface ArtistListItemProps {
   country?: string;
   type?: string;
   height: number;
-  onPress?: () => void;
+  onPress?: (imageUrl?: string) => void; // kartın zaten indirdiği görseli ekrana iletir
 }
 
 export const ArtistListItem = ({name,country,type,height,onPress,}: ArtistListItemProps) => {
@@ -31,7 +31,7 @@ export const ArtistListItem = ({name,country,type,height,onPress,}: ArtistListIt
     <TouchableOpacity
       activeOpacity={0.7}
       style={[styles.itemContainer, { height }]}
-      onPress={onPress}
+      onPress={() => onPress?.(imageUrl || undefined)}
     >
       <View style={[styles.imageContainer, { width: imageSize, height: imageSize }]}>
         <RoundImage

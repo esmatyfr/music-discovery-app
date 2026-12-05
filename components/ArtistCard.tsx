@@ -10,7 +10,7 @@ interface ArtistCardProps {
   country?: string;
   width: number;
   height?: number;
-  onPress?: () => void;
+  onPress?: (imageUrl?: string) => void; // kartın zaten indirdiği görseli ekrana iletir
 }
 
 export const ArtistCard = ({name,genre,country,width,onPress,}: ArtistCardProps) => {
@@ -35,7 +35,7 @@ export const ArtistCard = ({name,genre,country,width,onPress,}: ArtistCardProps)
   return (
     <TouchableOpacity
       activeOpacity={0.7}
-      onPress={onPress}
+      onPress={() => onPress?.(imageUrl || undefined)}
       style={[styles.container, { width }]}
     >
       <RoundImage
