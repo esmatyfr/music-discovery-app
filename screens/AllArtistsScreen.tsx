@@ -1,74 +1,26 @@
 import React, { useEffect, useState } from "react";
 import {View,Text,StyleSheet,TouchableOpacity,FlatList,useWindowDimensions,ActivityIndicator} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { RoundImage } from "../components/RoundImage";
+import { ArtistListItem } from "../components/ArtistListItem";
 import { StateView } from "../components/StateView";
-import { getExploreArtists, getArtistImage } from "../api/client";
-import { addRecentlyViewed, UnifiedMusicItem } from "../storage";
+import { getExploreArtists, formatArtistType } from "../api/client";
+import { UnifiedMusicItem } from "../storage";
+import { useMusic } from "../storage/MusicContext";
 import { COLORS } from "../constants/theme";
 import { useNavigation } from "@react-navigation/native";
-
-interface ArtistListItemProps {
-  name: string;
-  country?: string;
-  type?: string;
-  height: number;
-  onPress?: () => void;
-}
-
-export const ArtistListItem = ({name,country = "GLOBAL",type = "GROUP",height,onPress,}: ArtistListItemProps) => {
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    let isMounted = true;
-    getArtistImage(name).then((url) => {
-      if (isMounted && url) setImageUrl(url);
-    });
-    return () => {
-      isMounted = false;
-    };
-  }, [name]);
-
-  const imageSize = height * 0.65;
-
-  return (
-    <TouchableOpacity
-      activeOpacity={0.7}
-      style={[styles.itemContainer, { height }]}
-      onPress={onPress}
-    >
-      <View style={[styles.imageContainer, { width: imageSize, height: imageSize }]}>
-        <RoundImage
-          source={imageUrl || undefined}
-          size={imageSize}
-        />
-      </View>
-
-      <View style={styles.infoContainer}>
-        <Text style={styles.artistName} numberOfLines={1}>
-          {name}
-        </Text>
-        <Text style={styles.subtitle} numberOfLines={1}>
-          {country.toUpperCase()} • {type.toUpperCase()}
-        </Text>
-      </View>
-
-      <View style={styles.arrowContainer}>
-        <Text style={styles.arrow}>›</Text>
-      </View>
-    </TouchableOpacity>
-  );
-};
+import { MBArtist } from "../api/types";
+import type { RootNavigation } from "../navigation/Navigator";
 
 export const AllArtistsScreen = () => {
-  const [exploreArtists, setExploreArtists] = useState<any[]>([]);
+  const { openDetail } = useMusic();
+  const [exploreArtists, setExploreArtists] = useState<MBArtist[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isError, setIsError] = useState<boolean>(false);
   const [offset, setOffset] = useState<number>(0);
   const [isFetchingMore, setIsFetchingMore] = useState<boolean>(false);
   const [hasMore, setHasMore] = useState<boolean>(true);
 
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<RootNavigation>();
   const PAGE_LIMIT = 15; 
 
   const { height } = useWindowDimensions();
@@ -81,8 +33,7 @@ export const AllArtistsScreen = () => {
     setHasMore(true);
 
     try {
-      const data = await getExploreArtists("tag:rock", PAGE_LIMIT, 0);
-      const artists = Array.isArray(data) ? data : data?.artists || [];
+      const artists = await getExploreArtists("tag:rock", PAGE_LIMIT, 0);
       setExploreArtists(artists);
       if (artists.length < PAGE_LIMIT) {
         setHasMore(false); 
@@ -102,13 +53,17 @@ export const AllArtistsScreen = () => {
     const nextOffset = offset + PAGE_LIMIT;
 
     try {
-      const data = await getExploreArtists("tag:rock", PAGE_LIMIT, nextOffset);
-      const newArtists = Array.isArray(data) ? data : data?.artists || [];
+      const newArtists = await getExploreArtists("tag:rock", PAGE_LIMIT, nextOffset);
 
       if (newArtists.length === 0) {
         setHasMore(false);
       } else {
-        setExploreArtists((prev) => [...prev, ...newArtists]); 
+        // Aynı sanatçı iki sayfada da gelebiliyor; listede zaten olanları eklemiyoruz (aynı key uyarısını da önler)
+        setExploreArtists((prev) => {
+          const existingIds = new Set(prev.map((a) => a.id));
+          const uniqueNewArtists = newArtists.filter((a) => !existingIds.has(a.id));
+          return [...prev, ...uniqueNewArtists];
+        });
         setOffset(nextOffset);
         if (newArtists.length < PAGE_LIMIT) {
           setHasMore(false);
@@ -125,25 +80,26 @@ export const AllArtistsScreen = () => {
     fetchArtists();
   }, []);
 
-  const handleArtistPress = async (artist: any) => {
-    const realImageUrl = await getArtistImage(artist.name);
+  // Görseli ArtistListItem zaten indirdi; tekrar Deezer'a sormadan kullanıyoruz
+  const handleArtistPress = async (artist: MBArtist, imageUrl?: string) => {
 
     const newItem: UnifiedMusicItem = {
       id: artist.id,
       name: artist.name,
       type: "artist",
-      imageUrl: realImageUrl || undefined,
-      subtitle: artist.tags?.[0]?.name?.toUpperCase() || "ARTIST",
+      imageUrl,
+      subtitle: artist.tags?.[0]?.name?.toUpperCase() || "SANATÇI",
     };
 
-    await addRecentlyViewed(newItem);
+    // Context üzerinden açıyoruz: hem son görüntülenenlere ekler (ana sayfa da anında güncellenir) hem detay sayfasına gider
+    await openDetail(newItem, navigation);
   };
 
   const renderFooter = () => {
     if (!isFetchingMore) return null;
     return (
       <View style={styles.footerLoader}>
-        <ActivityIndicator size="small" color={COLORS?.primary || "#FF4D67"} />
+        <ActivityIndicator size="small" color={COLORS.primary} />
       </View>
     );
   };
@@ -184,10 +140,10 @@ export const AllArtistsScreen = () => {
           renderItem={({ item }) => (
             <ArtistListItem
               name={item.name}
-              country={item.country || "GLOBAL"}
-              type={item["type"] || item.tags?.[0]?.name || "GROUP"}
+              country={item.country}
+              type={formatArtistType(item.type)}
               height={itemHeight}
-              onPress={() => handleArtistPress(item)}
+              onPress={(imageUrl) => handleArtistPress(item, imageUrl)}
             />
           )}
         />
@@ -199,7 +155,7 @@ export const AllArtistsScreen = () => {
 const styles = StyleSheet.create({
   main: {
     flex: 1,
-    backgroundColor: COLORS?.background || "#0D111A",
+    backgroundColor: COLORS.background,
     paddingHorizontal: 16,
   },
   header: {
@@ -210,54 +166,18 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   backText: {
-    color: COLORS?.primary || "#FF4D67",
+    color: COLORS.primary,
     fontSize: 16,
     fontWeight: "600",
   },
   headerTitle: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 24,
     fontWeight: "bold",
   },
   listContent: {
     paddingBottom: 24,
     gap: 8,
-  },
-  itemContainer: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 8,
-  },
-  imageContainer: {
-    overflow: "hidden",
-  },
-  infoContainer: {
-    flex: 1,
-    marginLeft: 16,
-    justifyContent: "center",
-  },
-  artistName: {
-    color: "#FFFFFF",
-    fontSize: 18,
-    fontWeight: "bold",
-    marginBottom: 4,
-  },
-  subtitle: {
-    color: "#6E7687",
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1,
-  },
-  arrowContainer: {
-    paddingLeft: 12,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  arrow: {
-    color: "#6E7687",
-    fontSize: 26,
-    fontWeight: "300",
   },
   // DÜZENLEME: Sadece sayfalama spinner'ının dikey boşluğu eklendi
   footerLoader: {

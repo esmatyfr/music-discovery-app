@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Image, StyleSheet, View, Text, ImageSourcePropType } from "react-native";
+import { COLORS } from "../constants/theme";
 
 interface SquareImageProps {
   source?: string | { uri?: string };
@@ -34,12 +35,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   placeholder: {
-    backgroundColor: "#1E2330",
+    backgroundColor: COLORS.surface,
     borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#2B3245",
+    borderColor: COLORS.border,
   },
   placeholderIcon: {
     opacity: 0.5,

@@ -1,65 +1,20 @@
 import React, { useEffect, useState } from "react";
 import {View,Text,StyleSheet,TouchableOpacity,FlatList,ActivityIndicator} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { SquareImage } from "../components/SquareImage";
+import { SongCard } from "../components/SongCard";
 import { StateView } from "../components/StateView";
-import { getExploreSongs, formatDuration } from "../api/client";
+import { getExploreSongs, getCoverUrl, getArtistName } from "../api/client";
 import { UnifiedMusicItem } from "../storage";
 import { useMusic } from "../storage/MusicContext";
 import { COLORS } from "../constants/theme";
 import { useNavigation } from "@react-navigation/native";
-
-interface SongListItemProps {
-  id: string;
-  index: number;
-  title: string;
-  artistName?: string;
-  releaseId?: string;
-  durationMs?: number;
-  onPress?: () => void;
-  onFavoritePress?: () => void;
-  isFavorite?: boolean;
-}
-
-export const SongListItem = ({index,title,artistName = "Bilinmeyen Sanatçı",releaseId,durationMs,onPress,onFavoritePress,isFavorite = false,}: SongListItemProps) => {
-  const coverUrl = releaseId
-    ? `https://coverartarchive.org/release/${releaseId}/front-250`
-    : undefined;
-
-  return (
-    <TouchableOpacity
-      activeOpacity={0.7}
-      style={styles.trackRow}
-      onPress={onPress}
-    >
-      <Text style={styles.trackNumber}>{index + 1}</Text>
-      <SquareImage source={coverUrl} size={48} />
-      <View style={styles.trackInfo}>
-        <Text style={styles.trackTitle} numberOfLines={1}>
-          {title || "İsimsiz Şarkı"}
-        </Text>
-        <Text style={styles.trackArtist} numberOfLines={1}>
-          {artistName}
-        </Text>
-      </View>
-      <Text style={styles.trackDuration}>{formatDuration(durationMs)}</Text>
-      <TouchableOpacity
-        style={styles.favoriteButton}
-        activeOpacity={0.6}
-        onPress={onFavoritePress}
-      >
-        <Text style={[styles.favoriteIcon, isFavorite && styles.favoriteActive]}>
-          {isFavorite ? "❤️" : "🤍"}
-        </Text>
-      </TouchableOpacity>
-    </TouchableOpacity>
-  );
-};
+import { MBRecording } from "../api/types";
+import type { RootNavigation } from "../navigation/Navigator";
 
 export const AllSongsScreen = () => {
-  const { addToRecent, isFav, toggleFav } = useMusic();
+  const { openDetail, isFav, toggleFav } = useMusic();
 
-  const [songs, setSongs] = useState<any[]>([]);
+  const [songs, setSongs] = useState<MBRecording[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isError, setIsError] = useState<boolean>(false);
 
@@ -67,7 +22,7 @@ export const AllSongsScreen = () => {
   const [isFetchingMore, setIsFetchingMore] = useState<boolean>(false);
   const [hasMore, setHasMore] = useState<boolean>(true);
 
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<RootNavigation>();
   const PAGE_LIMIT = 15;
 
   const fetchSongs = async () => {
@@ -77,8 +32,7 @@ export const AllSongsScreen = () => {
     setHasMore(true);
 
     try {
-      const data = await getExploreSongs("tag:rock", PAGE_LIMIT, 0);
-      const songList = Array.isArray(data) ? data : data?.recordings || [];
+      const songList = await getExploreSongs("tag:rock", PAGE_LIMIT, 0);
       setSongs(songList);
       if (songList.length < PAGE_LIMIT) {
         setHasMore(false);
@@ -98,15 +52,14 @@ export const AllSongsScreen = () => {
     const nextOffset = offset + PAGE_LIMIT;
 
     try {
-      const data = await getExploreSongs("tag:rock", PAGE_LIMIT, nextOffset);
-      const newSongs = Array.isArray(data) ? data : data?.recordings || [];
+      const newSongs = await getExploreSongs("tag:rock", PAGE_LIMIT, nextOffset);
 
       if (newSongs.length === 0) {
         setHasMore(false);
       } else {
         setSongs((prev) => {
           const existingIds = new Set(prev.map((s) => s.id));
-          const uniqueNewSongs = newSongs.filter((s: any) => !existingIds.has(s.id));
+          const uniqueNewSongs = newSongs.filter((s) => !existingIds.has(s.id));
           return [...prev, ...uniqueNewSongs];
         });
 
@@ -126,13 +79,11 @@ export const AllSongsScreen = () => {
     fetchSongs();
   }, []);
 
-  const handleSongPress = async (song: any) => {
+  const handleSongPress = async (song: MBRecording) => {
     const releaseId = song.releases?.[0]?.id;
-    const artistName = song["artist-credit"]?.[0]?.name || "Bilinmeyen Sanatçı";
-    const albumName = song.releases?.[0]?.title || "SINGLE";
-    const coverUrl = releaseId
-      ? `https://coverartarchive.org/release/${releaseId}/front-250`
-      : undefined;
+    const artistName = getArtistName(song["artist-credit"]);
+    const albumName = song.releases?.[0]?.title || "TEKLİ";
+    const coverUrl = getCoverUrl(releaseId);
 
     const newItem: UnifiedMusicItem = {
       id: song.id,
@@ -142,14 +93,15 @@ export const AllSongsScreen = () => {
       subtitle: `${artistName.toUpperCase()} • ${albumName.toUpperCase()}`,
     };
 
-    await addToRecent(newItem);
+    // Sadece son görüntülenenlere ekliyordu, detay sayfası açılmıyordu
+    await openDetail(newItem, navigation);
   };
 
   const renderFooter = () => {
     if (!isFetchingMore) return null;
     return (
       <View style={styles.footerLoader}>
-        <ActivityIndicator size="small" color={COLORS?.primary || "#FF4D67"} />
+        <ActivityIndicator size="small" color={COLORS.primary} />
       </View>
     );
   };
@@ -190,13 +142,9 @@ export const AllSongsScreen = () => {
           renderItem={({ item, index }) => {
             const releaseId = item.releases?.[0]?.id;
             const artistName =
-              item["artist-credit"]?.[0]?.name ||
-              item["artist-credit"]?.[0]?.artist?.name ||
-              "Sanatçı";
-            const albumName = item.releases?.[0]?.title || "SINGLE";
-            const coverUrl = releaseId
-              ? `https://coverartarchive.org/release/${releaseId}/front-250`
-              : undefined;
+              getArtistName(item["artist-credit"], "Sanatçı");
+            const albumName = item.releases?.[0]?.title || "TEKLİ";
+            const coverUrl = getCoverUrl(releaseId);
 
             const songItem: UnifiedMusicItem = {
               id: item.id,
@@ -207,8 +155,7 @@ export const AllSongsScreen = () => {
             };
 
             return (
-              <SongListItem
-                id={item.id}
+              <SongCard
                 index={index}
                 title={item.title}
                 artistName={artistName}
@@ -229,7 +176,7 @@ export const AllSongsScreen = () => {
 const styles = StyleSheet.create({
   main: {
     flex: 1,
-    backgroundColor: COLORS?.background || "#0D111A",
+    backgroundColor: COLORS.background,
     paddingHorizontal: 16,
   },
   header: {
@@ -240,61 +187,17 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   backText: {
-    color: COLORS?.primary || "#FF4D67",
+    color: COLORS.primary,
     fontSize: 16,
     fontWeight: "600",
   },
   headerTitle: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 24,
     fontWeight: "bold",
   },
   listContent: {
     paddingBottom: 24,
-  },
-  trackRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 10,
-  },
-  trackNumber: {
-    width: 24,
-    color: COLORS?.textSecondary || "#8E9BAE",
-    fontSize: 14,
-    fontWeight: "bold",
-    textAlign: "center",
-    marginRight: 8,
-  },
-  trackInfo: {
-    flex: 1,
-    marginLeft: 12,
-    justifyContent: "center",
-  },
-  trackTitle: {
-    color: COLORS?.text || "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "600",
-    marginBottom: 2,
-  },
-  trackArtist: {
-    color: COLORS?.textSecondary || "#8E9BAE",
-    fontSize: 13,
-  },
-  trackDuration: {
-    color: COLORS?.textSecondary || "#8E9BAE",
-    fontSize: 13,
-    marginLeft: 8,
-  },
-  favoriteButton: {
-    paddingLeft: 12,
-    paddingVertical: 4,
-  },
-  favoriteIcon: {
-    fontSize: 16,
-    opacity: 0.7,
-  },
-  favoriteActive: {
-    opacity: 1,
   },
   footerLoader: {
     paddingVertical: 16,

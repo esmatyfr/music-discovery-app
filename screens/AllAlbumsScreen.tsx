@@ -1,63 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { View,Text,StyleSheet,TouchableOpacity,FlatList,useWindowDimensions,ActivityIndicator} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { SquareImage } from "../components/SquareImage";
+import { AlbumCard } from "../components/AlbumCard";
 import { StateView } from "../components/StateView";
-import { getExploreAlbums, getAlbumImage } from "../api/client";
-import { addRecentlyViewed, UnifiedMusicItem } from "../storage";
+import { getExploreAlbums, getCoverUrl, getArtistName } from "../api/client";
+import { UnifiedMusicItem } from "../storage";
+import { useMusic } from "../storage/MusicContext";
 import { COLORS } from "../constants/theme";
 import { useNavigation } from "@react-navigation/native";
-
-interface AlbumGridItemProps {
-  id: string;
-  title: string;
-  artistName?: string;
-  year?: string;
-  size: number;
-  onPress?: () => void;
-}
-
-export const AlbumGridItem = ({id,title,artistName = "Bilinmeyen Sanatçı",year,size,onPress,}: AlbumGridItemProps) => {
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    let isMounted = true;
-    // önce MusicBrainz ID'siyle Cover Art Archive'den arar orada yoksa title ile Deezer üzerinden bulup getirir.
-    getAlbumImage(id, title).then((url) => {
-      if (isMounted && url) setImageUrl(url);
-    });
-    return () => {
-      isMounted = false;
-    };
-  }, [id, title]);
-  // gelen veride sanatçı veya yıl yoksa aradaki • işaretinin havada tek başına kalmasını önler.
-  const subtitle = [artistName, year].filter(Boolean).join(" • ");
-
-  return (
-    <TouchableOpacity
-      activeOpacity={0.7}
-      style={[styles.gridItem, { width: size }]}
-      onPress={onPress}
-    >
-      <View style={[styles.imageContainer, { width: size, height: size }]}>
-        <SquareImage source={imageUrl || undefined} size={size} />
-      </View>
-
-      <Text style={styles.albumTitle} numberOfLines={1}>
-        {title || "İsimsiz Albüm"}
-      </Text>
-      
-      {subtitle ? (
-        <Text style={styles.subtitle} numberOfLines={1}>
-          {subtitle}
-        </Text>
-      ) : null}
-    </TouchableOpacity>
-  );
-};
+import { MBRelease } from "../api/types";
+import type { RootNavigation } from "../navigation/Navigator";
 
 export const AllAlbumsScreen = () => {
-  const [exploreAlbums, setExploreAlbums] = useState<any[]>([]);
+  const { openDetail } = useMusic();
+  const [exploreAlbums, setExploreAlbums] = useState<MBRelease[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isError, setIsError] = useState<boolean>(false);
   // API'ye "Kaldığım yerden sonraki verileri getir" der. İlk başta 0'dır (ilk 16 albüm), sayfa aşağı kaydırıldıkça 16, 32, 48 şeklinde artar.
@@ -67,7 +23,7 @@ export const AllAlbumsScreen = () => {
   // Sunucuda daha fazla albüm kalıp kalmadığını kontrol eder. Gelen albüm sayısı 16'dan azsa veya boşsa false olur ve gereksiz istek atılmasını durdurur.
   const [hasMore, setHasMore] = useState<boolean>(true);
 
-  const navigation = useNavigation();
+  const navigation = useNavigation<RootNavigation>();
   const PAGE_LIMIT = 16; // 2 sütuna tam bölünmesi için 16 oluyor
   const { width } = useWindowDimensions();
 
@@ -82,8 +38,7 @@ export const AllAlbumsScreen = () => {
     setHasMore(true);
 
     try {
-      const data = await getExploreAlbums("tag:rock", PAGE_LIMIT, 0);
-      const albums = Array.isArray(data) ? data : data?.releases || [];
+      const albums = await getExploreAlbums("tag:rock", PAGE_LIMIT, 0);
       setExploreAlbums(albums);
       if (albums.length < PAGE_LIMIT) {
         setHasMore(false);
@@ -103,13 +58,17 @@ export const AllAlbumsScreen = () => {
     const nextOffset = offset + PAGE_LIMIT;
 
     try {
-      const data = await getExploreAlbums("tag:rock", PAGE_LIMIT, nextOffset);
-      const newAlbums = Array.isArray(data) ? data : data?.releases || [];
+      const newAlbums = await getExploreAlbums("tag:rock", PAGE_LIMIT, nextOffset);
 
       if (newAlbums.length === 0) {
         setHasMore(false);
       } else {
-        setExploreAlbums((prev) => [...prev, ...newAlbums]);
+        // Aynı albüm iki sayfada da gelebiliyor; listede zaten olanları eklemiyoruz (aynı key uyarısını da önler)
+        setExploreAlbums((prev) => {
+          const existingIds = new Set(prev.map((a) => a.id));
+          const uniqueNewAlbums = newAlbums.filter((a) => !existingIds.has(a.id));
+          return [...prev, ...uniqueNewAlbums];
+        });
         setOffset(nextOffset);
         if (newAlbums.length < PAGE_LIMIT) {
           setHasMore(false);
@@ -126,26 +85,27 @@ export const AllAlbumsScreen = () => {
     fetchAlbums();
   }, []);
   // karta tıklayınca son görüntülenenler listesine eklemek için
-  const handleAlbumPress = async (album: any) => {
-    const coverUrl = await getAlbumImage(album.id, album.title);
-    const artistName = album["artist-credit"]?.[0]?.name || "Bilinmeyen Sanatçı";
+  const handleAlbumPress = async (album: MBRelease) => {
+    const coverUrl = getCoverUrl(album.id);
+    const artistName = getArtistName(album["artist-credit"]);
 
     const newItem: UnifiedMusicItem = {
       id: album.id,
       name: album.title,
       type: "release",
-      imageUrl: coverUrl || undefined,
-      subtitle: `${artistName.toUpperCase()} • ${album.date ? album.date.substring(0, 4) : "ALBUM"}`,
+      imageUrl: coverUrl,
+      subtitle: `${artistName.toUpperCase()} • ${album.date ? album.date.substring(0, 4) : "ALBÜM"}`,
     };
 
-    await addRecentlyViewed(newItem);
+    // Context üzerinden açıyoruz: hem son görüntülenenlere ekler (ana sayfa da anında güncellenir) hem detay sayfasına gider
+    await openDetail(newItem, navigation);
   };
 
   const renderFooter = () => {
     if (!isFetchingMore) return null;
     return (
       <View style={styles.footerLoader}>
-        <ActivityIndicator size="small" color={COLORS?.primary || "#FF4D67"} />
+        <ActivityIndicator size="small" color={COLORS.primary} />
       </View>
     );
   };
@@ -186,10 +146,10 @@ export const AllAlbumsScreen = () => {
           onEndReachedThreshold={0.5}
           ListFooterComponent={renderFooter}
           renderItem={({ item }) => (
-            <AlbumGridItem
+            <AlbumCard
               id={item.id}
               title={item.title}
-              artistName={item["artist-credit"]?.[0]?.name || "Sanatçı"}
+              artistName={getArtistName(item["artist-credit"], "Sanatçı")}
               year={item.date ? item.date.substring(0, 4) : undefined}
               size={itemSize}
               onPress={() => handleAlbumPress(item)}
@@ -204,7 +164,7 @@ export const AllAlbumsScreen = () => {
 const styles = StyleSheet.create({
   main: {
     flex: 1,
-    backgroundColor: COLORS?.background || "#0D111A",
+    backgroundColor: COLORS.background,
     paddingHorizontal: 16,
   },
   header: {
@@ -215,12 +175,12 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   backText: {
-    color: COLORS?.primary || "#FF4D67",
+    color: COLORS.primary,
     fontSize: 16,
     fontWeight: "600",
   },
   headerTitle: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 24,
     fontWeight: "bold",
   },
@@ -230,25 +190,6 @@ const styles = StyleSheet.create({
   columnWrapper: {
     justifyContent: "space-between",
     marginBottom: 16,
-  },
-  gridItem: {
-    // Genişlik dinamik olarak inline aktarılıyor
-  },
-  imageContainer: {
-    backgroundColor: "#252B3B",
-    borderRadius: 12,
-    overflow: "hidden",
-    marginBottom: 8,
-  },
-  albumTitle: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "bold",
-    marginBottom: 2,
-  },
-  subtitle: {
-    color: "#8E9BAE",
-    fontSize: 12,
   },
   footerLoader: {
     paddingVertical: 16,

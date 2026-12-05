@@ -29,25 +29,16 @@ export const SearchBar = ({value = "",onChangeText,onSearch,placeholder = "Şark
 
   return (
     <View style={styles.container}>
-      <View
-        style={[
-          styles.inputWrapper,
-          {
-            borderColor: isFocused
-              ? COLORS.primary || "#F59E0B"
-              : "rgba(255, 255, 255, 0.08)",
-          },
-        ]}
-      >
+      <View style={[styles.inputWrapper, isFocused && styles.inputFocused]}>
         <Feather
           name="search"
           size={18}
-          color={isFocused ? COLORS.primary || "#F59E0B" : "#7E8597"}
+          color={isFocused ? COLORS.primary : COLORS.textSecondary}
         />
 
         <TextInput
           placeholder={placeholder}
-          placeholderTextColor="#7E8597"
+          placeholderTextColor={COLORS.textSecondary}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           onChangeText={onChangeText}
@@ -65,7 +56,7 @@ export const SearchBar = ({value = "",onChangeText,onSearch,placeholder = "Şark
             style={styles.clearIcon}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Feather name="x" size={14} color="#FFFFFF" />
+            <Feather name="x" size={14} color={COLORS.text} />
           </TouchableOpacity>
         )}
       </View>
@@ -99,11 +90,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 12,
     borderWidth: 1.5,
+    borderColor: "rgba(255, 255, 255, 0.08)",
+  },
+  // Arama kutusuna odaklanınca kenarlık tema rengine dönüyor
+  inputFocused: {
+    borderColor: COLORS.primary,
   },
   input: {
     flex: 1,
     marginLeft: 8,
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 15,
     fontWeight: "500",
   },
@@ -115,13 +111,13 @@ const styles = StyleSheet.create({
   searchButton: {
     height: 50,
     paddingHorizontal: 18,
-    backgroundColor: COLORS.primary || "#F59E0B",
+    backgroundColor: COLORS.primary,
     borderRadius: 14,
     justifyContent: "center",
     alignItems: "center",
   },
   searchButtonText: {
-    color: "#0D111A",
+    color: COLORS.background,
     fontSize: 15,
     fontWeight: "800",
   },

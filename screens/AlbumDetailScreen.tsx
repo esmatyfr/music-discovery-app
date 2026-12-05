@@ -1,24 +1,26 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {View,Text,StyleSheet,TouchableOpacity,ScrollView} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 
 import { useMusic } from "../storage/MusicContext";
-import { getAlbumDetails, formatDuration } from "../api/client";
+import { getAlbumDetails, formatDuration, getCoverUrl } from "../api/client";
 import { StateView } from "../components/StateView";
 import { SquareImage } from "../components/SquareImage";
 import { COLORS } from "../constants/theme";
 import { UnifiedMusicItem } from "../storage";
+import { MBReleaseDetail, AlbumTrack } from "../api/types";
+import type { RootNavigation, RootStackParamList } from "../navigation/Navigator";
 
 export const AlbumDetailScreen = () => {
-  const route = useRoute<any>();
-  const navigation = useNavigation<any>();
-  const { albumId, albumTitle, imageUrl } = route.params || {};
+  const route = useRoute<RouteProp<RootStackParamList, "AlbumDetail">>();
+  const navigation = useNavigation<RootNavigation>();
+  const { albumId, albumTitle, imageUrl } = route.params;
 
   const { isFav, toggleFav, openDetail } = useMusic();
 
-  const [albumData, setAlbumData] = useState<any | null>(null);
-  const [tracks, setTracks] = useState<any[]>([]);
+  const [albumData, setAlbumData] = useState<MBReleaseDetail | null>(null);
+  const [tracks, setTracks] = useState<AlbumTrack[]>([]);
   const [artistName, setArtistName] = useState<string>("");
   const [releaseYear, setReleaseYear] = useState<string>("");
   const [totalDurationMs, setTotalDurationMs] = useState<number>(0);
@@ -27,7 +29,7 @@ export const AlbumDetailScreen = () => {
   const [isError, setIsError] = useState<boolean>(false);
   const [showAllTracks, setShowAllTracks] = useState<boolean>(false);
 
-  const fetchAlbumData = async () => {
+  const fetchAlbumData = useCallback(async () => {
     if (!albumId) return;
 
     setIsLoading(true);
@@ -46,11 +48,11 @@ export const AlbumDetailScreen = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [albumId]);
 
   useEffect(() => {
     fetchAlbumData();
-  }, [albumId]);
+  }, [fetchAlbumData]);
 
   if (isLoading) {
     return (
@@ -75,9 +77,7 @@ export const AlbumDetailScreen = () => {
 
   const coverUrl =
     imageUrl ||
-    (albumId
-      ? `https://coverartarchive.org/release/${albumId}/front-250`
-      : undefined);
+    (getCoverUrl(albumId));
 
   const displayedTracks = showAllTracks ? tracks : tracks.slice(0, 7);
 
@@ -136,7 +136,7 @@ export const AlbumDetailScreen = () => {
           </Text>
 
           <Text style={styles.metadataText}>
-            {`${releaseYear || "GLOBAL"}   •   ${tracks.length} ŞARKI${
+            {`${releaseYear || "YIL BİLİNMİYOR"}   •   ${tracks.length} ŞARKI${
               totalDurationMs > 0
                 ? `   •   ${formatDuration(totalDurationMs)}`
                 : ""
@@ -153,7 +153,7 @@ export const AlbumDetailScreen = () => {
               {displayedTracks.map((track, index) => {
                 const songItem: UnifiedMusicItem = {
                   id: track.id,
-                  name: track.title,
+                  name: track.title || "İsimsiz Şarkı",
                   type: "recording",
                   imageUrl: coverUrl,
                   subtitle: (artistName || "ŞARKI").toUpperCase(),
@@ -224,7 +224,7 @@ export const AlbumDetailScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background || "#0D111A",
+    backgroundColor: COLORS.background,
   },
   scrollContent: {
     paddingBottom: 40,
@@ -248,18 +248,18 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.05)",
   },
   circleButtonText: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 28,
     fontWeight: "300",
     lineHeight: 30,
     marginLeft: -2,
   },
   favHeart: {
-    color: "#8A92A6",
+    color: COLORS.textSecondary,
     fontSize: 20,
   },
   activeFavHeart: {
-    color: "#FF4D67",
+    color: COLORS.favorite,
   },
   heroSection: {
     alignItems: "center",
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   albumTitle: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 32,
     fontWeight: "900",
     textAlign: "center",
@@ -284,14 +284,14 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   artistName: {
-    color: "#E5A93C",
+    color: COLORS.primary,
     fontSize: 16,
     fontWeight: "700",
     textAlign: "center",
     marginBottom: 10,
   },
   metadataText: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: "700",
     letterSpacing: 1.2,
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   sectionTitle: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 20,
     fontWeight: "800",
     letterSpacing: 0.5,
@@ -318,14 +318,14 @@ const styles = StyleSheet.create({
     borderBottomColor: "rgba(255, 255, 255, 0.05)",
   },
   trackNumber: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 14,
     fontWeight: "600",
     width: 32,
   },
   trackTitle: {
     flex: 1,
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 15,
     fontWeight: "600",
     paddingRight: 12,
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   trackDuration: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 13,
     fontWeight: "500",
   },
@@ -346,11 +346,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   trackHeart: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 18,
   },
   activeTrackHeart: {
-    color: "#FF4D67",
+    color: COLORS.favorite,
   },
   moreButton: {
     alignItems: "center",
@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   moreButtonText: {
-    color: COLORS.primary || "#FF4D67",
+    color: COLORS.primary,
     fontSize: 13,
     fontWeight: "700",
     letterSpacing: 0.5,

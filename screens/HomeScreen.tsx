@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {StyleSheet,Text,View,ScrollView,FlatList,TouchableOpacity} from "react-native";
 import LinearGradient from "react-native-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
@@ -10,17 +10,19 @@ import { SongCard } from "../components/SongCard";
 import { StateView } from "../components/StateView";
 import { COLORS, SPACING } from "../constants/theme";
 import { useMusic } from "../storage/MusicContext";
-import { getExploreArtists,getArtistImage,getExploreAlbums,getExploreSongs} from "../api/client";
+import { getExploreArtists, getExploreAlbums, getExploreSongs, getCoverUrl, getArtistName } from "../api/client";
 import { UnifiedMusicItem } from "../storage";
 import { saveHomeCache, getHomeCache } from "../storage/index";
+import { MBArtist, MBRelease, MBRecording } from "../api/types";
+import type { RootNavigation } from "../navigation/Navigator";
 
 export const HomeScreen = () => {
   const { recentlyViewed, clearRecent, isFav, toggleFav, openDetail } = useMusic();
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<RootNavigation>();
 
-  const [exploreArtists, setExploreArtists] = useState<any[]>([]);
-  const [exploreAlbums, setExploreAlbums] = useState<any[]>([]);
-  const [exploreSongs, setExploreSongs] = useState<any[]>([]);
+  const [exploreArtists, setExploreArtists] = useState<MBArtist[]>([]);
+  const [exploreAlbums, setExploreAlbums] = useState<MBRelease[]>([]);
+  const [exploreSongs, setExploreSongs] = useState<MBRecording[]>([]);
 
   const [isArtistsLoading, setIsArtistsLoading] = useState(false);
   const [isArtistsError, setIsArtistsError] = useState(false);
@@ -32,12 +34,11 @@ export const HomeScreen = () => {
   const [isSongsError, setIsSongsError] = useState(false);
 
   // SANATÇILARI ÇEK VE BAŞARILIYSA DEPOYA YAZ
-  const fetchOnlyArtists = async () => {
+  const fetchOnlyArtists = useCallback(async () => {
     setIsArtistsLoading(true);
     setIsArtistsError(false);
     try {
-      const data = await getExploreArtists("tag:rock", 5, 0);
-      const artists = Array.isArray(data) ? data : data?.artists || [];
+      const artists = await getExploreArtists("tag:rock", 5, 0);
       if (artists.length > 0) {
         setExploreArtists(artists);
         await saveHomeCache({ artists });
@@ -48,15 +49,14 @@ export const HomeScreen = () => {
     } finally {
       setIsArtistsLoading(false);
     }
-  };
+  }, []);
 
   // ALBÜMLERİ ÇEK VE BAŞARILIYSA DEPOYA YAZ
-  const fetchOnlyAlbums = async () => {
+  const fetchOnlyAlbums = useCallback(async () => {
     setIsAlbumsLoading(true);
     setIsAlbumsError(false);
     try {
-      const data = await getExploreAlbums("tag:rock", 5, 0);
-      const albums = Array.isArray(data) ? data : data?.releases || [];
+      const albums = await getExploreAlbums("tag:rock", 5, 0);
       if (albums.length > 0) {
         setExploreAlbums(albums);
         await saveHomeCache({ albums });
@@ -67,15 +67,14 @@ export const HomeScreen = () => {
     } finally {
       setIsAlbumsLoading(false);
     }
-  };
+  }, []);
 
   // ŞARKILARI ÇEK VE BAŞARILIYSA DEPOYA YAZ
-  const fetchOnlySongs = async () => {
+  const fetchOnlySongs = useCallback(async () => {
     setIsSongsLoading(true);
     setIsSongsError(false);
     try {
-      const data = await getExploreSongs("tag:rock", 5, 0);
-      const songs = Array.isArray(data) ? data : data?.recordings || [];
+      const songs = await getExploreSongs("tag:rock", 5, 0);
       if (songs.length > 0) {
         setExploreSongs(songs);
         await saveHomeCache({ songs });
@@ -86,10 +85,10 @@ export const HomeScreen = () => {
     } finally {
       setIsSongsLoading(false);
     }
-  };
+  }, []);
 
   // Önce depodan oku anında ekrana bas ardından arka planda API'ye çık
-  const fetchAllHomeData = async () => {
+  const fetchAllHomeData = useCallback(async () => {
     try {
       const cached = await getHomeCache();
       if (cached?.artists && cached.artists.length > 0) {
@@ -108,11 +107,11 @@ export const HomeScreen = () => {
     await fetchOnlyArtists();
     await fetchOnlyAlbums();
     await fetchOnlySongs();
-  };
+  }, [fetchOnlyArtists, fetchOnlyAlbums, fetchOnlySongs]);
 
   useEffect(() => {
     fetchAllHomeData();
-  }, []);
+  }, [fetchAllHomeData]);
 
   // Son görüntülenenler
   const renderRecentlyViewed = () => {
@@ -124,7 +123,7 @@ export const HomeScreen = () => {
           {hasItems && (
             <TouchableOpacity onPress={clearRecent}>
               <Text
-                style={[styles.clearText, { color: COLORS.error || "#FF4D67" }]}
+                style={[styles.clearText, { color: COLORS.error }]}
               >
                 TEMİZLE
               </Text>
@@ -154,7 +153,7 @@ export const HomeScreen = () => {
                   {item.name}
                 </Text>
                 <Text style={styles.artistLabel}>
-                  {item.subtitle || item.type?.toUpperCase() || "ARTIST"}
+                  {item.subtitle || "SANATÇI"}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -218,12 +217,11 @@ export const HomeScreen = () => {
             renderItem={({ item }) => (
               <ArtistCard
                 name={item.name}
-                genre={item.tags?.[0]?.name || "INDIE"}
-                country={item.country || "GLOBAL"}
+                genre={item.tags?.[0]?.name}
+                country={item.country}
                 width={115}
-                onPress={async () => {
-                  const imageUrl =
-                    (await getArtistImage(item.name)) || undefined;
+                onPress={(imageUrl) => {
+                  // Görseli kart zaten indirdi; tekrar Deezer'a sormadan direkt detay sayfasını açıyoruz
                   openDetail(
                     {
                       id: item.id,
@@ -231,7 +229,7 @@ export const HomeScreen = () => {
                       type: "artist",
                       imageUrl,
                       subtitle:
-                        item.tags?.[0]?.name?.toUpperCase() || "ARTIST",
+                        item.tags?.[0]?.name?.toUpperCase() || "SANATÇI",
                     },
                     navigation
                   );
@@ -280,9 +278,7 @@ export const HomeScreen = () => {
             contentContainerStyle={styles.scrollContent}
             renderItem={({ item }) => {
               const artistName =
-                item["artist-credit"]?.[0]?.name ||
-                item["artist-credit"]?.[0]?.artist?.name ||
-                "Sanatçı";
+                getArtistName(item["artist-credit"], "Sanatçı");
 
               return (
                 <AlbumCard
@@ -297,9 +293,7 @@ export const HomeScreen = () => {
                         id: item.id,
                         name: item.title,
                         type: "release",
-                        imageUrl: item.id
-                          ? `https://coverartarchive.org/release/${item.id}/front-250`
-                          : undefined,
+                        imageUrl: getCoverUrl(item.id),
                         subtitle: artistName.toUpperCase(),
                       },
                       navigation
@@ -346,24 +340,19 @@ export const HomeScreen = () => {
             {exploreSongs.map((item, index) => {
               const releaseId = item.releases?.[0]?.id;
               const artistName =
-                item["artist-credit"]?.[0]?.name ||
-                item["artist-credit"]?.[0]?.artist?.name ||
-                "Sanatçı";
+                getArtistName(item["artist-credit"], "Sanatçı");
 
               const songItem: UnifiedMusicItem = {
                 id: item.id,
                 name: item.title,
                 type: "recording",
-                imageUrl: releaseId
-                  ? `https://coverartarchive.org/release/${releaseId}/front-250`
-                  : undefined,
+                imageUrl: getCoverUrl(releaseId),
                 subtitle: artistName.toUpperCase(),
               };
 
               return (
                 <SongCard
                   key={item.id || index.toString()}
-                  id={item.id}
                   index={index}
                   title={item.title}
                   artistName={artistName}

@@ -1,23 +1,45 @@
-const BASE_URL = "https://musicbrainz.org/ws/2/";
-// const BASE_URL = 'https://gecersiz-link-offline-test.org/ws/2/';
+import {MBArtist,MBArtistCredit,MBArtistDetail,MBRecording,MBRelease,MBReleaseDetail,AlbumTrack,DeezerSearchResponse} from "./types";
 
+const BASE_URL = "https://musicbrainz.org/ws/2/";
+
+// MusicBrainz, isteği kimin attığını bilmek için uygulama adı + iletişim adresi istiyor
 const USER_AGENT = {
-  "User-Agent": "MusicDiscoveryApp/1.0.0 (https://github.com/myaccount/music-discovery)",
+  "User-Agent": "SoundScape/1.0.0 (https://github.com/esmatyfr/music-discovery-app)",
   "Accept": "application/json",
 };
+
+const REQUEST_TIMEOUT = 10000; // 10 saniye
+const MAX_RETRY = 2; // 503 gelirse en fazla 2 kez daha dene
 
 let requestQueue: Promise<void> = Promise.resolve();
 
 const delay = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(() => resolve(), ms));
 
-const safeMusicBrainzFetch = (url: string): Promise<Response> => {
+// İstek takılı kalırsa kuyruktaki diğer istekler de beklemesin diye 10 saniyede iptal ediyoruz
+const fetchWithTimeout = async (url: string): Promise<Response> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+  try {
+    return await fetch(url, { headers: USER_AGENT, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+export const safeMusicBrainzFetch = (url: string): Promise<Response> => {
   return new Promise((resolve, reject) => {
     requestQueue = requestQueue
       .then(() => delay(1100))
       .then(async () => {
         try {
-          const res = await fetch(url, { headers: USER_AGENT });
+          let res = await fetchWithTimeout(url);
+          // 503 = MusicBrainz "çok hızlı istek atıyorsun" diyor. Biraz bekleyip tekrar deniyoruz,
+          // her denemede bekleme süresi 2 katına çıkıyor (2 sn, 4 sn)
+          for (let attempt = 1; res.status === 503 && attempt <= MAX_RETRY; attempt++) {
+            await delay(1000 * 2 ** attempt);
+            res = await fetchWithTimeout(url);
+          }
           resolve(res);
         } catch (err) {
           reject(err);
@@ -26,15 +48,28 @@ const safeMusicBrainzFetch = (url: string): Promise<Response> => {
   });
 };
 
+// Kullanıcının yazdığı aramada ":" "(" "/" gibi karakterler MusicBrainz'in arama dilinde özel anlam taşıyor.
+// Başlarına "\" koyarak düz metin olarak aranmasını sağlıyoruz. ("tag:rock" gibi kendi sorgularımızda kullanmıyoruz.)
+export const escapeSearchQuery = (text: string) =>
+  text.replace(/[+\-&|!(){}[\]^"~*?:\\/]/g, "\\$&");
+
+// Kapak görseli adresi birçok ekranda kullanılıyor, tek yerden üretiyoruz
+export const getCoverUrl = (releaseId?: string) =>
+  releaseId ? `https://coverartarchive.org/release/${releaseId}/front-250` : undefined;
+
+// API'den gelen "artist-credit" listesinden sanatçı adını alır
+export const getArtistName = (credits?: MBArtistCredit[], fallback: string = "Bilinmeyen Sanatçı") =>
+  credits?.[0]?.name || credits?.[0]?.artist?.name || fallback;
+
 // Sanatçılar 
 export const getExploreArtists = async (
   query: string = "tag:rock",
   limit: number = 5,
   offset: number = 0
-) => {
+): Promise<MBArtist[]> => {
   try {
-    const safeQuery = query.includes(":") ? query : encodeURIComponent(query);
-    const url = `${BASE_URL}artist?query=${safeQuery}&limit=${limit}&offset=${offset}&fmt=json`;
+    // Sorguyu her zaman URL'ye uygun hale getiriyoruz (boşluk, &, # gibi karakterler isteği bozmasın)
+    const url = `${BASE_URL}artist?query=${encodeURIComponent(query)}&limit=${limit}&offset=${offset}&fmt=json`;
     const response = await safeMusicBrainzFetch(url);
     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
     const data = await response.json();
@@ -50,10 +85,10 @@ export const getExploreAlbums = async (
   query: string = "tag:rock",
   limit: number = 5,
   offset: number = 0
-) => {
+): Promise<MBRelease[]> => {
   try {
-    const safeQuery = query.includes(":") ? query : encodeURIComponent(query);
-    const url = `${BASE_URL}release?query=${safeQuery}&limit=${limit}&offset=${offset}&fmt=json`;
+    // Sorguyu her zaman URL'ye uygun hale getiriyoruz (boşluk, &, # gibi karakterler isteği bozmasın)
+    const url = `${BASE_URL}release?query=${encodeURIComponent(query)}&limit=${limit}&offset=${offset}&fmt=json`;
     const response = await safeMusicBrainzFetch(url);
     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
     const data = await response.json();
@@ -69,10 +104,10 @@ export const getExploreSongs = async (
   query: string = "tag:rock",
   limit: number = 5,
   offset: number = 0
-) => {
+): Promise<MBRecording[]> => {
   try {
-    const safeQuery = query.includes(":") ? query : encodeURIComponent(query);
-    const url = `${BASE_URL}recording?query=${safeQuery}&limit=${limit}&offset=${offset}&fmt=json`;
+    // Sorguyu her zaman URL'ye uygun hale getiriyoruz (boşluk, &, # gibi karakterler isteği bozmasın)
+    const url = `${BASE_URL}recording?query=${encodeURIComponent(query)}&limit=${limit}&offset=${offset}&fmt=json`;
     const response = await safeMusicBrainzFetch(url);
     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
     const data = await response.json();
@@ -84,23 +119,27 @@ export const getExploreSongs = async (
 };
 
   // SearchScreen ekranında her harf yazıldığında ayrı ayrı 3 fonksiyon çağırmak yerine tek bir fonksiyonla Sanatçı, Albüm ve Şarkıları paralel olarak çekeriz.
+// Promise.allSettled: biri hata verse bile diğerlerinin sonucunu bekler. Böylece sadece şarkı araması
+// başarısız olursa sanatçı ve albümleri yine gösterebiliyoruz.
 export const searchAllMusic = async (searchQuery: string) => {
-  try {
-    const [artists, albums, songs] = await Promise.all([
-      getExploreArtists(searchQuery, 10).catch(() => []),
-      getExploreAlbums(searchQuery, 10).catch(() => []),
-      getExploreSongs(searchQuery, 15).catch(() => []),
-    ]);
+  const safeQuery = escapeSearchQuery(searchQuery);
+  const [artists, albums, songs] = await Promise.allSettled([
+    getExploreArtists(safeQuery, 10),
+    getExploreAlbums(safeQuery, 10),
+    getExploreSongs(safeQuery, 15),
+  ]);
 
-    return {
-      artists: artists || [],
-      albums: albums || [],
-      songs: songs || [],
-    };
-  } catch (error) {
-    console.error("Birleşik arama hatası:", error);
-    return { artists: [], albums: [], songs: [] };
+  // Üçü birden başarısızsa (internet yok gibi) hatayı ekrana iletiyoruz.
+  // Eskiden burada boş liste dönüyordu ve kullanıcı "Sonuç bulunamadı" görüyordu.
+  if (artists.status === "rejected" && albums.status === "rejected" && songs.status === "rejected") {
+    throw new Error("Arama yapılamadı, bağlantıyı kontrol edin.");
   }
+
+  return {
+    artists: artists.status === "fulfilled" ? artists.value : [],
+    albums: albums.status === "fulfilled" ? albums.value : [],
+    songs: songs.status === "fulfilled" ? songs.value : [],
+  };
 };
 
 // Deezer üzerinden sanatçı görseli
@@ -109,56 +148,27 @@ export const getArtistImage = async (artistName: string): Promise<string | null>
     if (!artistName) return null;
     const url = `https://api.deezer.com/search/artist?q=${encodeURIComponent(artistName)}&limit=1`;
     const res = await fetch(url);
-    const data = await res.json();
+    const data: DeezerSearchResponse = await res.json();
     if (data.data && data.data.length > 0) {
       return data.data[0].picture_big || data.data[0].picture_medium || null;
     }
     return null;
-  } catch (error) {
+  } catch {
     return null;
   }
 };
 
-// Albüm Görseli
-export const getAlbumImage = async (mbid: string, albumTitle?: string): Promise<string | null> => {
-  try {
-    if (mbid) {
-      return `https://coverartarchive.org/release/${mbid}/front-250`;
-    }
-    if (albumTitle) {
-      const deezerUrl = `https://api.deezer.com/search/album?q=${encodeURIComponent(albumTitle)}&limit=1`;
-      const res = await fetch(deezerUrl);
-      const data = await res.json();
-      if (data.data && data.data.length > 0) {
-        return data.data[0].cover_medium || data.data[0].cover_big || null;
-      }
-    }
-    return null;
-  } catch (error) {
-    return null;
-  }
+// MusicBrainz sanatçı tipini İngilizce gönderiyor ("Person", "Group"), ekranda Türkçe gösteriyoruz
+const ARTIST_TYPES: Record<string, string> = {
+  Person: "SOLO SANATÇI",
+  Group: "GRUP",
+  Orchestra: "ORKESTRA",
+  Choir: "KORO",
+  Character: "KARAKTER",
+  Other: "DİĞER",
 };
-
-// Şarkı Görseli
-export const getSongImage = async (releaseId?: string,trackTitle?: string,artistName?: string): Promise<string | null> => {
-  try {
-    if (releaseId) {
-      return `https://coverartarchive.org/release/${releaseId}/front-250`;
-    }
-    if (trackTitle) {
-      const query = artistName ? `${trackTitle} ${artistName}` : trackTitle;
-      const deezerUrl = `https://api.deezer.com/search/track?q=${encodeURIComponent(query)}&limit=1`;
-      const res = await fetch(deezerUrl);
-      const data = await res.json();
-      if (data.data && data.data.length > 0) {
-        return data.data[0].album?.cover_medium || data.data[0].album?.cover_big || null;
-      }
-    }
-    return null;
-  } catch (error) {
-    return null;
-  }
-};
+export const formatArtistType = (type?: string) =>
+  (type && ARTIST_TYPES[type]) || "SANATÇI";
 
 // Süre Formatlayıcı 
 export const formatDuration = (ms?: number): string => {
@@ -175,12 +185,12 @@ export const getFullArtistData = async (artistId: string) => {
     const detailsUrl = `${BASE_URL}artist/${artistId}?inc=releases+tags+genres&fmt=json`;
     const detailsRes = await safeMusicBrainzFetch(detailsUrl);
     if (!detailsRes.ok) throw new Error(`Artist details error: ${detailsRes.status}`);
-    const detailsData = await detailsRes.json();
+    const detailsData: MBArtistDetail = await detailsRes.json();
 
     const songsUrl = `${BASE_URL}recording?artist=${artistId}&limit=25&fmt=json`;
     const songsRes = await safeMusicBrainzFetch(songsUrl);
     if (!songsRes.ok) throw new Error(`Artist songs error: ${songsRes.status}`);
-    const songsData = await songsRes.json();
+    const songsData: { recordings?: MBRecording[] } = await songsRes.json();
 
     return {
       artist: detailsData,
@@ -199,24 +209,21 @@ export const getAlbumDetails = async (releaseId: string) => {
     const url = `${BASE_URL}release/${releaseId}?inc=recordings+artist-credits&fmt=json`;
     const response = await safeMusicBrainzFetch(url);
     if (!response.ok) throw new Error(`Album details error: ${response.status}`);
-    const data = await response.json();
+    const data: MBReleaseDetail = await response.json();
 
-    const tracks: any[] = [];
+    const tracks: AlbumTrack[] = [];
     let totalDurationMs = 0;
 
     if (data.media && Array.isArray(data.media)) {
-      data.media.forEach((medium: any) => {
+      data.media.forEach((medium) => {
         if (medium.tracks && Array.isArray(medium.tracks)) {
-          medium.tracks.forEach((t: any) => {
+          medium.tracks.forEach((t) => {
             tracks.push({
               id: t.recording?.id || t.id,
               position: t.position || t.number,
               title: t.title || t.recording?.title,
               length: t.length || t.recording?.length || 0,
-              artistName:
-                t["artist-credit"]?.[0]?.name ||
-                data["artist-credit"]?.[0]?.name ||
-                "Bilinmeyen Sanatçı",
+              artistName: getArtistName(t["artist-credit"], getArtistName(data["artist-credit"])),
             });
             if (t.length) totalDurationMs += t.length;
           });
@@ -224,8 +231,7 @@ export const getAlbumDetails = async (releaseId: string) => {
       });
     }
 
-    const artistName =
-      data["artist-credit"]?.[0]?.name || "Bilinmeyen Sanatçı";
+    const artistName = getArtistName(data["artist-credit"]);
     const releaseYear = data.date ? data.date.substring(0, 4) : "";
 
     return {
@@ -248,21 +254,16 @@ export const getSongDetails = async (recordingId: string) => {
     const url = `${BASE_URL}recording/${recordingId}?inc=artists+releases+tags&fmt=json`;
     const response = await safeMusicBrainzFetch(url);
     if (!response.ok) throw new Error(`Song details error: ${response.status}`);
-    const data = await response.json();
+    const data: MBRecording = await response.json();
 
-    const artistName =
-      data["artist-credit"]?.[0]?.name ||
-      data["artist-credit"]?.[0]?.artist?.name ||
-      "Bilinmeyen Sanatçı";
+    const artistName = getArtistName(data["artist-credit"]);
 
     const firstRelease = data.releases?.[0];
-    const albumTitle = firstRelease?.title || "Single / Bilinmeyen Albüm";
+    const albumTitle = firstRelease?.title || "Tekli / Bilinmeyen Albüm";
     const releaseDate = firstRelease?.date || "Bilinmiyor";
     const releaseId = firstRelease?.id;
 
-    const coverUrl = releaseId
-      ? `https://coverartarchive.org/release/${releaseId}/front-250`
-      : undefined;
+    const coverUrl = getCoverUrl(releaseId);
 
     const genre =
       data.tags && data.tags.length > 0

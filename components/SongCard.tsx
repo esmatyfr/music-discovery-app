@@ -1,11 +1,10 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
-import { formatDuration } from "../api/client";
+import { formatDuration, getCoverUrl } from "../api/client";
 import { SquareImage } from "./SquareImage";
 import { COLORS } from "../constants/theme";
 
 interface SongCardProps {
-  id: string;
   index?: number;
   title: string;
   artistName?: string;
@@ -16,10 +15,8 @@ interface SongCardProps {
   onFavoritePress?: () => void;
 }
 
-export const SongCard = ({id,index,title, artistName = "Bilinmeyen Sanatçı",releaseId,durationMs,onPress,isFavorite = false,onFavoritePress,}: SongCardProps) => {
-  const imageUrl = releaseId
-    ? `https://coverartarchive.org/release/${releaseId}/front-250`
-    : undefined;
+export const SongCard = ({index,title, artistName = "Bilinmeyen Sanatçı",releaseId,durationMs,onPress,isFavorite = false,onFavoritePress,}: SongCardProps) => {
+  const imageUrl = getCoverUrl(releaseId);
 
   return (
     <TouchableOpacity
@@ -66,7 +63,7 @@ const styles = StyleSheet.create({
   },
   musicNumber: {
     width: 24,
-    color: COLORS?.textSecondary || "#8E9BAE",
+    color: COLORS.textSecondary,
     fontSize: 14,
     fontWeight: "bold",
     textAlign: "center",
@@ -78,17 +75,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   musicTitle: {
-    color: COLORS?.text || "#FFFFFF",
+    color: COLORS.text,
     fontSize: 15,
     fontWeight: "600",
     marginBottom: 2,
   },
   musicArtist: {
-    color: COLORS?.textSecondary || "#8E9BAE",
+    color: COLORS.textSecondary,
     fontSize: 13,
   },
   musicDuration: {
-    color: COLORS?.textSecondary || "#8E9BAE",
+    color: COLORS.textSecondary,
     fontSize: 13,
     marginLeft: 8,
   },
