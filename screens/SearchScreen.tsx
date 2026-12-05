@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import Feather from "@react-native-vector-icons/feather";
 import { useMusic } from "../storage/MusicContext";
-import { searchAllMusic, formatDuration, getCoverUrl, getArtistName } from "../api/client";
+import { searchAllMusic, formatDuration, getCoverUrl, getArtistName, formatArtistType } from "../api/client";
 import { SearchBar } from "../components/SearchBar";
 import { RoundImage } from "../components/RoundImage";
 import { SquareImage } from "../components/SquareImage";
@@ -99,7 +99,7 @@ export const SearchScreen = () => {
     <SafeAreaView style={styles.container}>
       {/* Üst Başlık ve Arama */}
       <View style={styles.headerArea}>
-        <Text style={styles.screenTitle}>Search</Text>
+        <Text style={styles.screenTitle}>Ara</Text>
 
         <SearchBar
           value={query}
@@ -137,7 +137,7 @@ export const SearchScreen = () => {
       {!hasSearched && (
         <View style={styles.emptyContainer}>
           <View style={styles.emptyIconCircle}>
-            <Feather name="search" size={34} color="#F59E0B" />
+            <Feather name="search" size={34} color={COLORS.primary} />
           </View>
           <Text style={styles.emptyTitle}>En sevdiğin müziği ara</Text>
           <Text style={styles.emptySubtitle}>
@@ -171,7 +171,7 @@ export const SearchScreen = () => {
           {(activeTab === "Tümü" || activeTab === "Sanatçılar") &&
             artists.length > 0 && (
               <View style={styles.sectionBlock}>
-                <Text style={styles.sectionHeading}>ARTISTS</Text>
+                <Text style={styles.sectionHeading}>SANATÇILAR</Text>
                 {artists.slice(0, activeTab === "Tümü" ? 3 : 15).map((artist) => (
                   <TouchableOpacity
                     key={artist.id}
@@ -185,12 +185,11 @@ export const SearchScreen = () => {
                         {artist.name}
                       </Text>
                       <Text style={styles.resultSubText} numberOfLines={1}>
-                        {`${artist.country || "GLOBAL"}   •   ${(
-                          artist.type || "ARTIST"
-                        ).toUpperCase()}`}
+                        {/* Ülke bilgisi yoksa aradaki • işareti tek başına kalmasın diye filter(Boolean) */}
+                        {[artist.country, formatArtistType(artist.type)].filter(Boolean).join("   •   ")}
                       </Text>
                     </View>
-                    <Feather name="chevron-right" size={18} color="#5E6573" />
+                    <Feather name="chevron-right" size={18} color={COLORS.textSecondary} />
                   </TouchableOpacity>
                 ))}
               </View>
@@ -199,7 +198,7 @@ export const SearchScreen = () => {
           {(activeTab === "Tümü" || activeTab === "Albümler") &&
             albums.length > 0 && (
               <View style={styles.sectionBlock}>
-                <Text style={styles.sectionHeading}>ALBUMS</Text>
+                <Text style={styles.sectionHeading}>ALBÜMLER</Text>
                 {albums.slice(0, activeTab === "Tümü" ? 3 : 15).map((album) => {
                   const coverUrl = getCoverUrl(album.id);
                   const artist =
@@ -224,7 +223,7 @@ export const SearchScreen = () => {
                         </Text>
                       </View>
 
-                      <Feather name="chevron-right" size={18} color="#5E6573" />
+                      <Feather name="chevron-right" size={18} color={COLORS.textSecondary} />
                     </TouchableOpacity>
                   );
                 })}
@@ -234,7 +233,7 @@ export const SearchScreen = () => {
           {(activeTab === "Tümü" || activeTab === "Şarkılar") &&
             songs.length > 0 && (
               <View style={styles.sectionBlock}>
-                <Text style={styles.sectionHeading}>SONGS</Text>
+                <Text style={styles.sectionHeading}>ŞARKILAR</Text>
                 {songs.slice(0, activeTab === "Tümü" ? 5 : 20).map((song) => {
                   const releaseId = song.releases?.[0]?.id;
                   const coverUrl = getCoverUrl(releaseId);
@@ -275,7 +274,7 @@ export const SearchScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background || "#0D111A",
+    backgroundColor: COLORS.background,
   },
   headerArea: {
     paddingHorizontal: 16,
@@ -285,7 +284,7 @@ const styles = StyleSheet.create({
   screenTitle: {
     fontSize: 32,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: COLORS.text,
     letterSpacing: -0.5,
     marginBottom: 14,
   },
@@ -306,12 +305,12 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.16)",
   },
   tabText: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 13,
     fontWeight: "600",
   },
   activeTabText: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontWeight: "700",
   },
   emptyContainer: {
@@ -325,20 +324,20 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: "rgba(245, 158, 11, 0.1)",
+    backgroundColor: "rgba(242, 176, 46, 0.1)",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 20,
   },
   emptyTitle: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 18,
     fontWeight: "700",
     textAlign: "center",
     marginBottom: 8,
   },
   emptySubtitle: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 14,
     textAlign: "center",
     lineHeight: 20,
@@ -356,7 +355,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
   },
   sectionHeading: {
-    color: "#5E6573",
+    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 1.5,
@@ -375,18 +374,18 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   resultMainText: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 15,
     fontWeight: "600",
     marginBottom: 2,
   },
   resultSubText: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: "500",
   },
   durationText: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 13,
     fontWeight: "500",
   },

@@ -130,15 +130,15 @@ export const SongDetailScreen = () => {
         <View style={styles.metadataSection}>
           {/* Albüm Bilgisi */}
           <View style={styles.metadataRow}>
-            <Text style={styles.metadataLabel}>ALBUM</Text>
+            <Text style={styles.metadataLabel}>ALBÜM</Text>
             <Text style={styles.metadataValue} numberOfLines={1}>
-              {songDetails.albumTitle || "Single / Bilinmeyen Albüm"}
+              {songDetails.albumTitle || "Tekli / Bilinmeyen Albüm"}
             </Text>
           </View>
 
           {/* Süre Bilgisi */}
           <View style={styles.metadataRow}>
-            <Text style={styles.metadataLabel}>DURATION</Text>
+            <Text style={styles.metadataLabel}>SÜRE</Text>
             <Text style={styles.metadataValue}>
               {formatDuration(songDetails.durationMs)}
             </Text>
@@ -146,7 +146,7 @@ export const SongDetailScreen = () => {
 
           {/* Çıkış Tarihi */}
           <View style={styles.metadataRow}>
-            <Text style={styles.metadataLabel}>RELEASED</Text>
+            <Text style={styles.metadataLabel}>ÇIKIŞ TARİHİ</Text>
             <Text style={styles.metadataValue}>
               {songDetails.releaseDate || "Bilinmiyor"}
             </Text>
@@ -154,7 +154,7 @@ export const SongDetailScreen = () => {
 
           {/* Tür Bilgisi */}
           <View style={styles.metadataRow}>
-            <Text style={styles.metadataLabel}>GENRE</Text>
+            <Text style={styles.metadataLabel}>TÜR</Text>
             <Text style={styles.metadataValue} numberOfLines={1}>
               {songDetails.genre || "Genel / Alternatif"}
             </Text>
@@ -168,7 +168,7 @@ export const SongDetailScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background || "#0D111A",
+    backgroundColor: COLORS.background,
   },
   scrollContent: {
     paddingBottom: 40,
@@ -192,18 +192,18 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.05)",
   },
   circleButtonText: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 28,
     fontWeight: "300",
     lineHeight: 30,
     marginLeft: -2,
   },
   favHeart: {
-    color: "#8A92A6",
+    color: COLORS.textSecondary,
     fontSize: 20,
   },
   activeFavHeart: {
-    color: "#FF4D67",
+    color: COLORS.favorite,
   },
   heroSection: {
     alignItems: "center",
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   songTitle: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 28,
     fontWeight: "900",
     textAlign: "center",
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   artistName: {
-    color: "#E5A93C", 
+    color: COLORS.primary, 
     fontSize: 16,
     fontWeight: "700",
     textAlign: "center",
@@ -247,13 +247,13 @@ const styles = StyleSheet.create({
     borderBottomColor: "rgba(255, 255, 255, 0.06)",
   },
   metadataLabel: {
-    color: "#5E6573",
+    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 1.5,
   },
   metadataValue: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 15,
     fontWeight: "600",
     maxWidth: "65%",

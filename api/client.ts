@@ -154,6 +154,18 @@ export const getArtistImage = async (artistName: string): Promise<string | null>
   }
 };
 
+// MusicBrainz sanatçı tipini İngilizce gönderiyor ("Person", "Group"), ekranda Türkçe gösteriyoruz
+const ARTIST_TYPES: Record<string, string> = {
+  Person: "SOLO SANATÇI",
+  Group: "GRUP",
+  Orchestra: "ORKESTRA",
+  Choir: "KORO",
+  Character: "KARAKTER",
+  Other: "DİĞER",
+};
+export const formatArtistType = (type?: string) =>
+  (type && ARTIST_TYPES[type]) || "SANATÇI";
+
 // Süre Formatlayıcı 
 export const formatDuration = (ms?: number): string => {
   if (!ms || isNaN(ms)) return "0:00";
@@ -243,7 +255,7 @@ export const getSongDetails = async (recordingId: string) => {
     const artistName = getArtistName(data["artist-credit"]);
 
     const firstRelease = data.releases?.[0];
-    const albumTitle = firstRelease?.title || "Single / Bilinmeyen Albüm";
+    const albumTitle = firstRelease?.title || "Tekli / Bilinmeyen Albüm";
     const releaseDate = firstRelease?.date || "Bilinmiyor";
     const releaseId = firstRelease?.id;
 

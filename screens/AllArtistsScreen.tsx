@@ -3,7 +3,7 @@ import {View,Text,StyleSheet,TouchableOpacity,FlatList,useWindowDimensions,Activ
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArtistListItem } from "../components/ArtistListItem";
 import { StateView } from "../components/StateView";
-import { getExploreArtists, getArtistImage } from "../api/client";
+import { getExploreArtists, getArtistImage, formatArtistType } from "../api/client";
 import { UnifiedMusicItem } from "../storage";
 import { useMusic } from "../storage/MusicContext";
 import { COLORS } from "../constants/theme";
@@ -88,7 +88,7 @@ export const AllArtistsScreen = () => {
       name: artist.name,
       type: "artist",
       imageUrl: realImageUrl || undefined,
-      subtitle: artist.tags?.[0]?.name?.toUpperCase() || "ARTIST",
+      subtitle: artist.tags?.[0]?.name?.toUpperCase() || "SANATÇI",
     };
 
     // Context üzerinden açıyoruz: hem son görüntülenenlere ekler (ana sayfa da anında güncellenir) hem detay sayfasına gider
@@ -99,7 +99,7 @@ export const AllArtistsScreen = () => {
     if (!isFetchingMore) return null;
     return (
       <View style={styles.footerLoader}>
-        <ActivityIndicator size="small" color={COLORS?.primary || "#FF4D67"} />
+        <ActivityIndicator size="small" color={COLORS.primary} />
       </View>
     );
   };
@@ -140,8 +140,8 @@ export const AllArtistsScreen = () => {
           renderItem={({ item }) => (
             <ArtistListItem
               name={item.name}
-              country={item.country || "GLOBAL"}
-              type={item.type || item.tags?.[0]?.name || "GROUP"}
+              country={item.country}
+              type={formatArtistType(item.type)}
               height={itemHeight}
               onPress={() => handleArtistPress(item)}
             />
@@ -155,7 +155,7 @@ export const AllArtistsScreen = () => {
 const styles = StyleSheet.create({
   main: {
     flex: 1,
-    backgroundColor: COLORS?.background || "#0D111A",
+    backgroundColor: COLORS.background,
     paddingHorizontal: 16,
   },
   header: {
@@ -166,12 +166,12 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   backText: {
-    color: COLORS?.primary || "#FF4D67",
+    color: COLORS.primary,
     fontSize: 16,
     fontWeight: "600",
   },
   headerTitle: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 24,
     fontWeight: "bold",
   },

@@ -82,7 +82,7 @@ export const AllSongsScreen = () => {
   const handleSongPress = async (song: MBRecording) => {
     const releaseId = song.releases?.[0]?.id;
     const artistName = getArtistName(song["artist-credit"]);
-    const albumName = song.releases?.[0]?.title || "SINGLE";
+    const albumName = song.releases?.[0]?.title || "TEKLİ";
     const coverUrl = getCoverUrl(releaseId);
 
     const newItem: UnifiedMusicItem = {
@@ -101,7 +101,7 @@ export const AllSongsScreen = () => {
     if (!isFetchingMore) return null;
     return (
       <View style={styles.footerLoader}>
-        <ActivityIndicator size="small" color={COLORS?.primary || "#FF4D67"} />
+        <ActivityIndicator size="small" color={COLORS.primary} />
       </View>
     );
   };
@@ -143,7 +143,7 @@ export const AllSongsScreen = () => {
             const releaseId = item.releases?.[0]?.id;
             const artistName =
               getArtistName(item["artist-credit"], "Sanatçı");
-            const albumName = item.releases?.[0]?.title || "SINGLE";
+            const albumName = item.releases?.[0]?.title || "TEKLİ";
             const coverUrl = getCoverUrl(releaseId);
 
             const songItem: UnifiedMusicItem = {
@@ -176,7 +176,7 @@ export const AllSongsScreen = () => {
 const styles = StyleSheet.create({
   main: {
     flex: 1,
-    backgroundColor: COLORS?.background || "#0D111A",
+    backgroundColor: COLORS.background,
     paddingHorizontal: 16,
   },
   header: {
@@ -187,12 +187,12 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   backText: {
-    color: COLORS?.primary || "#FF4D67",
+    color: COLORS.primary,
     fontSize: 16,
     fontWeight: "600",
   },
   headerTitle: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 24,
     fontWeight: "bold",
   },

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { RoundImage } from "./RoundImage";
 import { getArtistImage } from "../api/client";
+import { COLORS } from "../constants/theme";
 
 interface ArtistListItemProps {
   name: string;
@@ -11,7 +12,7 @@ interface ArtistListItemProps {
   onPress?: () => void;
 }
 
-export const ArtistListItem = ({name,country = "GLOBAL",type = "GROUP",height,onPress,}: ArtistListItemProps) => {
+export const ArtistListItem = ({name,country,type,height,onPress,}: ArtistListItemProps) => {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -44,7 +45,7 @@ export const ArtistListItem = ({name,country = "GLOBAL",type = "GROUP",height,on
           {name}
         </Text>
         <Text style={styles.subtitle} numberOfLines={1}>
-          {country.toUpperCase()} • {type.toUpperCase()}
+          {[country, type].filter(Boolean).join(" • ")}
         </Text>
       </View>
 
@@ -71,13 +72,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   artistName: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 18,
     fontWeight: "bold",
     marginBottom: 4,
   },
   subtitle: {
-    color: "#6E7687",
+    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: "700",
     letterSpacing: 1,
@@ -88,7 +89,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   arrow: {
-    color: "#6E7687",
+    color: COLORS.textSecondary,
     fontSize: 26,
     fontWeight: "300",
   },

@@ -9,6 +9,7 @@ export const COLORS = {
   border: '#27272A',
   error: '#EF4444',
   secondary: '#26262E',
+  favorite: '#FF4D67', // favori kalbinin rengi
 } as const;
 
 export const SPACING = {

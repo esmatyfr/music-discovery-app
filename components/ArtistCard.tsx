@@ -13,7 +13,7 @@ interface ArtistCardProps {
   onPress?: () => void;
 }
 
-export const ArtistCard = ({name,genre = 'INDIE',country = 'GLOBAL',width,onPress,}: ArtistCardProps) => {
+export const ArtistCard = ({name,genre,country,width,onPress,}: ArtistCardProps) => {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   // Deezer API üzerinden sanatçı görselini çeker
   // Albümlerde doğrudan id (MBID) kullanabiliyorduk çünkü Cover Art Archive albüm ID'sini doğrudan anlar. Sanatçılarda ise Deezer'a "Bana bu isimdeki sanatçının profil fotoğrafını ver" diyebilmek için getArtistImage(name) çağrısına name parametresini geçiyoruz.
@@ -29,7 +29,8 @@ export const ArtistCard = ({name,genre = 'INDIE',country = 'GLOBAL',width,onPres
     };
   }, [name]);
 
-  const subtitle = genre && country ? `${genre} • ${country}` : genre || 'ARTIST';
+  // Tür veya ülke yoksa uydurma değer (eskiden "INDIE" / "GLOBAL") göstermek yerine olanı gösteriyoruz
+  const subtitle = [genre, country].filter(Boolean).join(' • ') || 'SANATÇI';
 
   return (
     <TouchableOpacity
@@ -59,7 +60,7 @@ const styles = StyleSheet.create({
     marginRight: 16,
   },
   artistName: {
-    color: COLORS?.text || '#FFFFFF',
+    color: COLORS.text,
     fontSize: 14,
     fontWeight: 'bold',
     textAlign: 'center',
@@ -67,7 +68,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   subtitle: {
-    color: COLORS?.textSecondary || '#6E7687',
+    color: COLORS.textSecondary,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.8,

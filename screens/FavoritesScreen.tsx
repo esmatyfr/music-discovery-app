@@ -88,7 +88,14 @@ export const FavoritesScreen = () => {
             ]}
             onPress={() => setSelectedFilter(filter)}
           >
-            <Text style={styles.filterButtonText}>{filter}</Text>
+            <Text
+              style={[
+                styles.filterButtonText,
+                selectedFilter === filter && styles.selectedFilterText,
+              ]}
+            >
+              {filter}
+            </Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -114,7 +121,7 @@ export const FavoritesScreen = () => {
 const styles = StyleSheet.create({
   main: {
     flex: 1,
-    backgroundColor: COLORS.background || "#121212",
+    backgroundColor: COLORS.background,
   },
   header: {
     flexDirection: "row",
@@ -125,12 +132,12 @@ const styles = StyleSheet.create({
   headerText: {
     fontSize: 34,
     fontWeight: "bold",
-    color: "white",
+    color: COLORS.text,
   },
   headerButton: {
     fontSize: 14,
     fontWeight: "600",
-    color: COLORS.error || "#FF4D67",
+    color: COLORS.error,
   },
   filterContainer: {
     flexDirection: "row",
@@ -143,13 +150,17 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 20,
-    backgroundColor: COLORS.secondary || "#27272A",
+    backgroundColor: COLORS.secondary,
   },
   selectedFilterButton: {
-    backgroundColor: COLORS.primary || "#1ED760",
+    backgroundColor: COLORS.primary,
+  },
+  // Seçili filtrede sarı zemin üstünde açık renk yazı okunmuyordu, koyu yapıyoruz
+  selectedFilterText: {
+    color: COLORS.background,
   },
   filterButtonText: {
-    color: "white",
+    color: COLORS.text,
     fontSize: 14,
     fontWeight: "600",
   },
@@ -158,7 +169,7 @@ const styles = StyleSheet.create({
     padding: 16,
     alignItems: "center",
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border || "#27272A",
+    borderBottomColor: COLORS.border,
   },
   textContainer: {
     flex: 1,
@@ -168,17 +179,17 @@ const styles = StyleSheet.create({
   favoriteItemText: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "white",
+    color: COLORS.text,
   },
   favoriteItemSubtitle: {
     fontSize: 13,
-    color: COLORS.textSecondary || "#B3B3B3",
+    color: COLORS.textSecondary,
     marginTop: 2,
   },
   removeButton: {
     fontSize: 14,
     fontWeight: "600",
-    color: COLORS.error || "#FF4D67",
+    color: COLORS.error,
     paddingLeft: 10,
   },
 });

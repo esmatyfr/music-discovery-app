@@ -150,12 +150,12 @@ export function AppNavigator() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background || "#0D111A",
+    backgroundColor: COLORS.background,
   },
   tabBar: {
     flexDirection: "row",
     height: 60,
-    backgroundColor: "#161922",
+    backgroundColor: COLORS.surface,
     borderTopWidth: 1,
     borderTopColor: "rgba(255, 255, 255, 0.08)",
     justifyContent: "space-around",
@@ -171,11 +171,11 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: 11,
-    color: "#8A92A6",
+    color: COLORS.textSecondary,
     fontWeight: "600",
   },
   activeTabColor: {
-    color: COLORS.primary || "#FF4D67",
+    color: COLORS.primary,
     opacity: 1,
   },
 });

@@ -123,7 +123,7 @@ export const HomeScreen = () => {
           {hasItems && (
             <TouchableOpacity onPress={clearRecent}>
               <Text
-                style={[styles.clearText, { color: COLORS.error || "#FF4D67" }]}
+                style={[styles.clearText, { color: COLORS.error }]}
               >
                 TEMİZLE
               </Text>
@@ -153,7 +153,7 @@ export const HomeScreen = () => {
                   {item.name}
                 </Text>
                 <Text style={styles.artistLabel}>
-                  {item.subtitle || item.type?.toUpperCase() || "ARTIST"}
+                  {item.subtitle || "SANATÇI"}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -217,8 +217,8 @@ export const HomeScreen = () => {
             renderItem={({ item }) => (
               <ArtistCard
                 name={item.name}
-                genre={item.tags?.[0]?.name || "INDIE"}
-                country={item.country || "GLOBAL"}
+                genre={item.tags?.[0]?.name}
+                country={item.country}
                 width={115}
                 onPress={async () => {
                   const imageUrl =
@@ -230,7 +230,7 @@ export const HomeScreen = () => {
                       type: "artist",
                       imageUrl,
                       subtitle:
-                        item.tags?.[0]?.name?.toUpperCase() || "ARTIST",
+                        item.tags?.[0]?.name?.toUpperCase() || "SANATÇI",
                     },
                     navigation
                   );

@@ -136,7 +136,7 @@ export const AlbumDetailScreen = () => {
           </Text>
 
           <Text style={styles.metadataText}>
-            {`${releaseYear || "GLOBAL"}   •   ${tracks.length} ŞARKI${
+            {`${releaseYear || "YIL BİLİNMİYOR"}   •   ${tracks.length} ŞARKI${
               totalDurationMs > 0
                 ? `   •   ${formatDuration(totalDurationMs)}`
                 : ""
@@ -224,7 +224,7 @@ export const AlbumDetailScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background || "#0D111A",
+    backgroundColor: COLORS.background,
   },
   scrollContent: {
     paddingBottom: 40,
@@ -248,18 +248,18 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.05)",
   },
   circleButtonText: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 28,
     fontWeight: "300",
     lineHeight: 30,
     marginLeft: -2,
   },
   favHeart: {
-    color: "#8A92A6",
+    color: COLORS.textSecondary,
     fontSize: 20,
   },
   activeFavHeart: {
-    color: "#FF4D67",
+    color: COLORS.favorite,
   },
   heroSection: {
     alignItems: "center",
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   albumTitle: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 32,
     fontWeight: "900",
     textAlign: "center",
@@ -284,14 +284,14 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   artistName: {
-    color: "#E5A93C",
+    color: COLORS.primary,
     fontSize: 16,
     fontWeight: "700",
     textAlign: "center",
     marginBottom: 10,
   },
   metadataText: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: "700",
     letterSpacing: 1.2,
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   sectionTitle: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 20,
     fontWeight: "800",
     letterSpacing: 0.5,
@@ -318,14 +318,14 @@ const styles = StyleSheet.create({
     borderBottomColor: "rgba(255, 255, 255, 0.05)",
   },
   trackNumber: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 14,
     fontWeight: "600",
     width: 32,
   },
   trackTitle: {
     flex: 1,
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 15,
     fontWeight: "600",
     paddingRight: 12,
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   trackDuration: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 13,
     fontWeight: "500",
   },
@@ -346,11 +346,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   trackHeart: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 18,
   },
   activeTrackHeart: {
-    color: "#FF4D67",
+    color: COLORS.favorite,
   },
   moreButton: {
     alignItems: "center",
@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   moreButtonText: {
-    color: COLORS.primary || "#FF4D67",
+    color: COLORS.primary,
     fontSize: 13,
     fontWeight: "700",
     letterSpacing: 0.5,

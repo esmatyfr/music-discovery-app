@@ -13,8 +13,8 @@ export const StateView = ({ type, title, subtitle, onRetry }: StateViewProps) =>
   if (type === 'loading') {
     return (
       <View style={styles.container}>
-        <ActivityIndicator size="large" color={COLORS.primary || '#FF4D67'} />
-        <Text style={styles.loadingText}>Loading...</Text>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+        <Text style={styles.loadingText}>Yükleniyor...</Text>
       </View>
     );
   }
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: '#1E222D',
+    backgroundColor: COLORS.surface,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
@@ -75,14 +75,14 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   title: {
-    color: '#FFF',
+    color: COLORS.text,
     fontSize: 18,
     fontWeight: '700',
     marginBottom: 6,
     textAlign: 'center',
   },
   subtitle: {
-    color: '#8A92A6',
+    color: COLORS.textSecondary,
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 18,
@@ -90,18 +90,18 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   loadingText: {
-    color: '#8A92A6',
+    color: COLORS.textSecondary,
     fontSize: 14,
     marginTop: 10,
   },
   retryButton: {
-    backgroundColor: '#2A2F3D',
+    backgroundColor: COLORS.secondary,
     paddingVertical: 10,
     paddingHorizontal: 20,
     borderRadius: 20,
   },
   retryText: {
-    color: '#FFF',
+    color: COLORS.text,
     fontWeight: '600',
     fontSize: 13,
   },

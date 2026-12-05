@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import LinearGradient from "react-native-linear-gradient";
 import { useMusic } from "../storage/MusicContext";
-import { getFullArtistData, formatDuration, getCoverUrl } from "../api/client";
+import { getFullArtistData, formatDuration, getCoverUrl, formatArtistType } from "../api/client";
 import { StateView } from "../components/StateView";
 import { SquareImage } from "../components/SquareImage";
 import { RoundImage } from "../components/RoundImage";
@@ -104,7 +104,7 @@ export const ArtistDetailScreen = () => {
         {/* Header bölümü */}
         <View style={styles.heroContainer}>
           <LinearGradient
-            colors={["#2A1D34", "#15161E", "#0A0A0B"]}
+            colors={["#2A1D34", "#15161E", COLORS.background]}
             style={StyleSheet.absoluteFill}
           />
 
@@ -149,9 +149,7 @@ export const ArtistDetailScreen = () => {
               </Text>
 
               <Text style={styles.metadataText}>
-                {`${artistData?.country || "GLOBAL"}  •  ${(
-                  artistData?.type || "GRUP"
-                ).toUpperCase()}  •  ${activeYears}`}
+                {[artistData.country, formatArtistType(artistData.type), activeYears].filter(Boolean).join("  •  ")}
               </Text>
 
               {artistData?.tags && artistData.tags.length > 0 && (
@@ -311,7 +309,7 @@ export const ArtistDetailScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background || "#0A0A0B",
+    backgroundColor: COLORS.background,
   },
   scrollContent: {
     paddingBottom: 40,
@@ -341,18 +339,18 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.05)",
   },
   circleButtonText: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 28,
     fontWeight: "300",
     lineHeight: 30,
     marginLeft: -2,
   },
   favHeart: {
-    color: "#8A92A6",
+    color: COLORS.textSecondary,
     fontSize: 20,
   },
   activeFavHeart: {
-    color: "#FF4D67",
+    color: COLORS.favorite,
   },
   heroContent: {
     gap: 16,
@@ -364,21 +362,21 @@ const styles = StyleSheet.create({
     marginTop: "auto",
   },
   artistBadge: {
-    color: "#E5A93C",
+    color: COLORS.primary,
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 2,
     marginBottom: 6,
   },
   artistName: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 32,
     fontWeight: "900",
     letterSpacing: -0.5,
     marginBottom: 8,
   },
   metadataText: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: "700",
     letterSpacing: 1.2,
@@ -398,7 +396,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.04)",
   },
   tagChipText: {
-    color: "#E1E4EA",
+    color: COLORS.text,
     fontSize: 12,
     fontWeight: "600",
   },
@@ -416,13 +414,13 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionTitle: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 20,
     fontWeight: "800",
     letterSpacing: 0.5,
   },
   sectionCount: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: "700",
     letterSpacing: 1.2,
@@ -438,7 +436,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   albumTitle: {
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 14,
     fontWeight: "600",
     marginTop: 8,
@@ -446,7 +444,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   albumYear: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: "500",
     textAlign: "center",
@@ -463,14 +461,14 @@ const styles = StyleSheet.create({
     borderBottomColor: "rgba(255, 255, 255, 0.05)",
   },
   trackNumber: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 14,
     fontWeight: "600",
     width: 32,
   },
   trackTitle: {
     flex: 1,
-    color: "#FFFFFF",
+    color: COLORS.text,
     fontSize: 15,
     fontWeight: "600",
     paddingRight: 12,
@@ -481,7 +479,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   trackDuration: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 13,
     fontWeight: "500",
   },
@@ -491,11 +489,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   trackHeart: {
-    color: "#7E8597",
+    color: COLORS.textSecondary,
     fontSize: 18,
   },
   activeTrackHeart: {
-    color: "#FF4D67",
+    color: COLORS.favorite,
   },
   moreButton: {
     alignItems: "center",
@@ -506,7 +504,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   moreButtonText: {
-    color: COLORS.primary || "#FF4D67",
+    color: COLORS.primary,
     fontSize: 13,
     fontWeight: "700",
     letterSpacing: 0.5,

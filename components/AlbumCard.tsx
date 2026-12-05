@@ -39,13 +39,13 @@ const styles = StyleSheet.create({
     width: 140,
   },
   albumTitle: {
-    color: COLORS?.text || "#FFFFFF",
+    color: COLORS.text,
     fontSize: 14,
     fontWeight: "600",
     marginTop: 8,
   },
   albumSubtitle: {
-    color: COLORS?.textSecondary || "#8E9BAE",
+    color: COLORS.textSecondary,
     fontSize: 12,
     marginTop: 2,
   },
