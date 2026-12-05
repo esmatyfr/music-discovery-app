@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import type { RootNavigation } from '../navigation/Navigator';
 import {getFavorites,toggleFavorite as setStorageFavorite,clearFavorites as clearStorageFavorites,getRecentlyViewed,addRecentlyViewed as setStorageRecent,clearRecentlyViewed as clearStorageRecent,UnifiedMusicItem} from './index';
 
 interface MusicContextType {
@@ -9,7 +10,7 @@ interface MusicContextType {
   clearFavs: () => Promise<void>;
   addToRecent: (item: UnifiedMusicItem) => Promise<void>;
   clearRecent: () => Promise<void>;
-  openDetail: (item: UnifiedMusicItem, navigation: any) => Promise<void>;
+  openDetail: (item: UnifiedMusicItem, navigation: RootNavigation) => Promise<void>;
 }
 
 const MusicContext = createContext<MusicContextType | undefined>(undefined);
@@ -61,7 +62,7 @@ export const MusicProvider = ({ children }: { children: ReactNode }) => {
   };
 
   // Detay açma ve son görüntülenenlere ekleme
-  const openDetail = async (item: UnifiedMusicItem, navigation: any) => {
+  const openDetail = async (item: UnifiedMusicItem, navigation: RootNavigation) => {
     await addToRecent(item);
 
     if (item.type === 'artist') {
@@ -80,7 +81,6 @@ export const MusicProvider = ({ children }: { children: ReactNode }) => {
       navigation.navigate('SongDetail', {
         songId: item.id,
         songTitle: item.name,
-        subtitle: item.subtitle,
         imageUrl: item.imageUrl,
       });
     }

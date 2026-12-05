@@ -1,9 +1,10 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import {createNativeStackNavigator,NativeStackNavigationProp} from "@react-navigation/native-stack";
 import {createBottomTabNavigator,BottomTabBarProps} from "@react-navigation/bottom-tabs";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Feather from "@react-native-vector-icons/feather";
 
 import { HomeScreen } from "../screens/HomeScreen";
 import { SearchScreen } from "../screens/SearchScreen";
@@ -35,20 +36,29 @@ export type RootStackParamList = {
   SongDetail: {
     songId: string;
     songTitle: string;
-    subtitle?: string;
     imageUrl?: string;
   };
 };
 
+export type MainTabParamList = {
+  HomeTab: undefined;
+  SearchTab: undefined;
+  FavoritesTab: undefined;
+};
+
+// Ekranlarda useNavigation<RootNavigation>() diyerek navigate("AlbumDetail", {...}) çağrılarının
+// parametrelerini TypeScript'e kontrol ettiriyoruz. Yanlış ekran adı veya eksik parametre derlemede hata verir.
+export type RootNavigation = NativeStackNavigationProp<RootStackParamList>;
+
 const RootStack = createNativeStackNavigator<RootStackParamList>();
-const Tab = createBottomTabNavigator();
+const Tab = createBottomTabNavigator<MainTabParamList>();
 
 function CustomTabBar({ state, navigation }: BottomTabBarProps) {
   const tabs = [
-    { name: "HomeTab", label: "Home", icon: "🏠" },
-    { name: "SearchTab", label: "Search", icon: "🔍" },
-    { name: "FavoritesTab", label: "Favorites", icon: "❤️" },
-  ];
+    { name: "HomeTab", label: "Ana Sayfa", icon: "home" },
+    { name: "SearchTab", label: "Ara", icon: "search" },
+    { name: "FavoritesTab", label: "Favoriler", icon: "heart" },
+  ] as const;
 
   return (
     <View style={styles.tabBar}>
@@ -72,9 +82,12 @@ function CustomTabBar({ state, navigation }: BottomTabBarProps) {
             onPress={onPress}
             activeOpacity={0.7}
           >
-            <Text style={[styles.tabIcon, isFocused && styles.activeTabColor]}>
-              {tab.icon}
-            </Text>
+            <Feather
+              name={tab.icon}
+              size={20}
+              color={isFocused ? COLORS.primary : COLORS.textSecondary}
+              style={styles.tabIcon}
+            />
             <Text style={[styles.tabLabel, isFocused && styles.activeTabColor]}>
               {tab.label}
             </Text>
@@ -85,11 +98,14 @@ function CustomTabBar({ state, navigation }: BottomTabBarProps) {
   );
 }
 
+// Alt menüyü render içinde tanımlamak yerine dışarıda tanımlıyoruz; böylece her render'da yeni bileşen oluşmuyor
+const renderTabBar = (props: BottomTabBarProps) => <CustomTabBar {...props} />;
+
 // 3. Tab Menüsü (Home, Search, Favorites)
 function MainTabsNavigator() {
   return (
     <Tab.Navigator
-      tabBar={(props) => <CustomTabBar {...props} />}
+      tabBar={renderTabBar}
       screenOptions={{ headerShown: false }}
     >
       <Tab.Screen name="HomeTab" component={HomeScreen} />
@@ -151,9 +167,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   tabIcon: {
-    fontSize: 18,
     marginBottom: 2,
-    opacity: 0.6,
   },
   tabLabel: {
     fontSize: 11,

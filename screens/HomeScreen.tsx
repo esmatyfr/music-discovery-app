@@ -14,10 +14,11 @@ import { getExploreArtists, getArtistImage, getExploreAlbums, getExploreSongs, g
 import { UnifiedMusicItem } from "../storage";
 import { saveHomeCache, getHomeCache } from "../storage/index";
 import { MBArtist, MBRelease, MBRecording } from "../api/types";
+import type { RootNavigation } from "../navigation/Navigator";
 
 export const HomeScreen = () => {
   const { recentlyViewed, clearRecent, isFav, toggleFav, openDetail } = useMusic();
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<RootNavigation>();
 
   const [exploreArtists, setExploreArtists] = useState<MBArtist[]>([]);
   const [exploreAlbums, setExploreAlbums] = useState<MBRelease[]>([]);

@@ -9,13 +9,14 @@ import { COLORS } from "../constants/theme";
 import { RoundImage } from "../components/RoundImage";
 import { SquareImage } from "../components/SquareImage";
 import { StateView } from "../components/StateView";
+import type { RootNavigation } from "../navigation/Navigator";
 
 type FilterType = "Tümü" | "Sanatçı" | "Albüm" | "Şarkı";
 
 export const FavoritesScreen = () => {
   const [selectedFilter, setSelectedFilter] = useState<FilterType>("Tümü");
   const { favorites, toggleFav, clearFavs, openDetail } = useMusic();
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<RootNavigation>();
 
   // Filtreleme mantığı
   const filteredFavorites = favorites.filter((item: UnifiedMusicItem) => {

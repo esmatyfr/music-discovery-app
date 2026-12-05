@@ -11,11 +11,12 @@ import { SquareImage } from "../components/SquareImage";
 import { StateView } from "../components/StateView";
 import { COLORS } from "../constants/theme";
 import { MBArtist, MBRelease, MBRecording } from "../api/types";
+import type { RootNavigation } from "../navigation/Navigator";
 
 type FilterTab = "Tümü" | "Sanatçılar" | "Albümler" | "Şarkılar";
 
 export const SearchScreen = () => {
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<RootNavigation>();
   const { openDetail } = useMusic();
 
   // yazılan metin

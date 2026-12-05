@@ -1,22 +1,23 @@
 import React, { useEffect, useState } from "react";
 import {View,Text,StyleSheet,TouchableOpacity,ScrollView} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { useMusic } from "../storage/MusicContext";
 import { getSongDetails, formatDuration } from "../api/client";
 import { StateView } from "../components/StateView";
 import { SquareImage } from "../components/SquareImage";
 import { COLORS } from "../constants/theme";
 import { UnifiedMusicItem } from "../storage";
+import type { RootNavigation, RootStackParamList } from "../navigation/Navigator";
 
 // getSongDetails fonksiyonunun döndürdüğü nesnenin tipini kendisinden çıkarıyoruz, ayrıca elle yazmaya gerek kalmıyor
 type SongDetails = Awaited<ReturnType<typeof getSongDetails>>;
 
 export const SongDetailScreen = () => {
   // Bir önceki ekrandan taşınan ID ve metinleri alıyoruz.
-  const route = useRoute<any>();
-  const navigation = useNavigation<any>();
-  const {songId,songTitle: initialTitle,artistName: initialArtist,imageUrl: initialImage} = route.params || {};
+  const route = useRoute<RouteProp<RootStackParamList, "SongDetail">>();
+  const navigation = useNavigation<RootNavigation>();
+  const {songId,songTitle: initialTitle,imageUrl: initialImage} = route.params;
 
   // Global favori fonksiyonları
   const { isFav, toggleFav } = useMusic();
@@ -68,7 +69,7 @@ export const SongDetailScreen = () => {
   }
   const generatedCoverUrl = initialImage || songDetails.coverUrl || undefined;
   const currentTitle = songDetails.songTitle || initialTitle || "Bilinmeyen Şarkı";
-  const currentArtist = songDetails.artistName || initialArtist || "Bilinmeyen Sanatçı";
+  const currentArtist = songDetails.artistName;
   const isSongFavorited = isFav(songId);
 
   // Favoriler listesine aktarılacak nesne

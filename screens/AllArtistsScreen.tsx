@@ -4,12 +4,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ArtistListItem } from "../components/ArtistListItem";
 import { StateView } from "../components/StateView";
 import { getExploreArtists, getArtistImage } from "../api/client";
-import { addRecentlyViewed, UnifiedMusicItem } from "../storage";
+import { UnifiedMusicItem } from "../storage";
+import { useMusic } from "../storage/MusicContext";
 import { COLORS } from "../constants/theme";
 import { useNavigation } from "@react-navigation/native";
 import { MBArtist } from "../api/types";
+import type { RootNavigation } from "../navigation/Navigator";
 
 export const AllArtistsScreen = () => {
+  const { openDetail } = useMusic();
   const [exploreArtists, setExploreArtists] = useState<MBArtist[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isError, setIsError] = useState<boolean>(false);
@@ -17,7 +20,7 @@ export const AllArtistsScreen = () => {
   const [isFetchingMore, setIsFetchingMore] = useState<boolean>(false);
   const [hasMore, setHasMore] = useState<boolean>(true);
 
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<RootNavigation>();
   const PAGE_LIMIT = 15; 
 
   const { height } = useWindowDimensions();
@@ -83,7 +86,8 @@ export const AllArtistsScreen = () => {
       subtitle: artist.tags?.[0]?.name?.toUpperCase() || "ARTIST",
     };
 
-    await addRecentlyViewed(newItem);
+    // Context üzerinden açıyoruz: hem son görüntülenenlere ekler (ana sayfa da anında güncellenir) hem detay sayfasına gider
+    await openDetail(newItem, navigation);
   };
 
   const renderFooter = () => {

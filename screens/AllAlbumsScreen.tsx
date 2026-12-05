@@ -4,12 +4,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AlbumCard } from "../components/AlbumCard";
 import { StateView } from "../components/StateView";
 import { getExploreAlbums, getCoverUrl, getArtistName } from "../api/client";
-import { addRecentlyViewed, UnifiedMusicItem } from "../storage";
+import { UnifiedMusicItem } from "../storage";
+import { useMusic } from "../storage/MusicContext";
 import { COLORS } from "../constants/theme";
 import { useNavigation } from "@react-navigation/native";
 import { MBRelease } from "../api/types";
+import type { RootNavigation } from "../navigation/Navigator";
 
 export const AllAlbumsScreen = () => {
+  const { openDetail } = useMusic();
   const [exploreAlbums, setExploreAlbums] = useState<MBRelease[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isError, setIsError] = useState<boolean>(false);
@@ -20,7 +23,7 @@ export const AllAlbumsScreen = () => {
   // Sunucuda daha fazla albüm kalıp kalmadığını kontrol eder. Gelen albüm sayısı 16'dan azsa veya boşsa false olur ve gereksiz istek atılmasını durdurur.
   const [hasMore, setHasMore] = useState<boolean>(true);
 
-  const navigation = useNavigation();
+  const navigation = useNavigation<RootNavigation>();
   const PAGE_LIMIT = 16; // 2 sütuna tam bölünmesi için 16 oluyor
   const { width } = useWindowDimensions();
 
@@ -89,7 +92,8 @@ export const AllAlbumsScreen = () => {
       subtitle: `${artistName.toUpperCase()} • ${album.date ? album.date.substring(0, 4) : "ALBUM"}`,
     };
 
-    await addRecentlyViewed(newItem);
+    // Context üzerinden açıyoruz: hem son görüntülenenlere ekler (ana sayfa da anında güncellenir) hem detay sayfasına gider
+    await openDetail(newItem, navigation);
   };
 
   const renderFooter = () => {

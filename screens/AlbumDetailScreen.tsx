@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {View,Text,StyleSheet,TouchableOpacity,ScrollView} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 
 import { useMusic } from "../storage/MusicContext";
 import { getAlbumDetails, formatDuration, getCoverUrl } from "../api/client";
@@ -10,11 +10,12 @@ import { SquareImage } from "../components/SquareImage";
 import { COLORS } from "../constants/theme";
 import { UnifiedMusicItem } from "../storage";
 import { MBReleaseDetail, AlbumTrack } from "../api/types";
+import type { RootNavigation, RootStackParamList } from "../navigation/Navigator";
 
 export const AlbumDetailScreen = () => {
-  const route = useRoute<any>();
-  const navigation = useNavigation<any>();
-  const { albumId, albumTitle, imageUrl } = route.params || {};
+  const route = useRoute<RouteProp<RootStackParamList, "AlbumDetail">>();
+  const navigation = useNavigation<RootNavigation>();
+  const { albumId, albumTitle, imageUrl } = route.params;
 
   const { isFav, toggleFav, openDetail } = useMusic();
 

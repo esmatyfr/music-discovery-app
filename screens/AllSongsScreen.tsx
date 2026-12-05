@@ -9,9 +9,10 @@ import { useMusic } from "../storage/MusicContext";
 import { COLORS } from "../constants/theme";
 import { useNavigation } from "@react-navigation/native";
 import { MBRecording } from "../api/types";
+import type { RootNavigation } from "../navigation/Navigator";
 
 export const AllSongsScreen = () => {
-  const { addToRecent, isFav, toggleFav } = useMusic();
+  const { openDetail, isFav, toggleFav } = useMusic();
 
   const [songs, setSongs] = useState<MBRecording[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -21,7 +22,7 @@ export const AllSongsScreen = () => {
   const [isFetchingMore, setIsFetchingMore] = useState<boolean>(false);
   const [hasMore, setHasMore] = useState<boolean>(true);
 
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<RootNavigation>();
   const PAGE_LIMIT = 15;
 
   const fetchSongs = async () => {
@@ -92,7 +93,8 @@ export const AllSongsScreen = () => {
       subtitle: `${artistName.toUpperCase()} • ${albumName.toUpperCase()}`,
     };
 
-    await addToRecent(newItem);
+    // Sadece son görüntülenenlere ekliyordu, detay sayfası açılmıyordu
+    await openDetail(newItem, navigation);
   };
 
   const renderFooter = () => {

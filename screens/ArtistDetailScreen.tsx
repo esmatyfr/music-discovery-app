@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {View,Text,StyleSheet,TouchableOpacity,ScrollView,} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import LinearGradient from "react-native-linear-gradient";
 import { useMusic } from "../storage/MusicContext";
 import { getFullArtistData, formatDuration, getCoverUrl } from "../api/client";
@@ -11,11 +11,12 @@ import { RoundImage } from "../components/RoundImage";
 import { COLORS } from "../constants/theme";
 import { UnifiedMusicItem } from "../storage";
 import { MBArtistDetail, MBRelease, MBRecording } from "../api/types";
+import type { RootNavigation, RootStackParamList } from "../navigation/Navigator";
 
 export const ArtistDetailScreen = () => {
-  const route = useRoute<any>();
-  const navigation = useNavigation<any>();
-  const { artistId, artistName, imageUrl } = route.params || {};
+  const route = useRoute<RouteProp<RootStackParamList, "ArtistDetail">>();
+  const navigation = useNavigation<RootNavigation>();
+  const { artistId, artistName, imageUrl } = route.params;
   
   const { isFav, toggleFav, openDetail } = useMusic();
   const [artistData, setArtistData] = useState<MBArtistDetail | null>(null);
