@@ -6,7 +6,19 @@ MusicBrainz verileriyle sanatçı, albüm ve şarkı keşfetmeye yarayan bir Rea
 
 **Kullanılan API'ler:** [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) (sanatçı, albüm, şarkı bilgileri ve arama), [Cover Art Archive](https://musicbrainz.org/doc/Cover_Art_Archive/API) (albüm kapakları), [Deezer](https://developers.deezer.com/api) (sanatçı fotoğrafları)
 
-<!-- Ekran görüntüleri eklenecek -->
+## Ekran görüntüleri
+
+<p align="center">
+  <img src="screenshots/ana-sayfa.png" width="240" alt="Ana sayfa" />
+  <img src="screenshots/sanatci-detay.png" width="240" alt="Sanatçı detayı" />
+  <img src="screenshots/arama.png" width="240" alt="Arama sonuçları" />
+</p>
+
+<p align="center">
+  <img src="screenshots/uygulama.gif" width="270" alt="Uygulama kullanımı (hızlandırılmış)" />
+  <br />
+  <em>Ana sayfa → albüm detayı ve favoriye ekleme → sanatçı detayı → arama → favoriler (2,5× hızlandırılmış)</em>
+</p>
 
 ## Özellikler
 
