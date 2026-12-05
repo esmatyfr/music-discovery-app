@@ -1,64 +1,12 @@
 import React, { useEffect, useState } from "react";
 import {View,Text,StyleSheet,TouchableOpacity,FlatList,useWindowDimensions,ActivityIndicator} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { RoundImage } from "../components/RoundImage";
+import { ArtistListItem } from "../components/ArtistListItem";
 import { StateView } from "../components/StateView";
 import { getExploreArtists, getArtistImage } from "../api/client";
 import { addRecentlyViewed, UnifiedMusicItem } from "../storage";
 import { COLORS } from "../constants/theme";
 import { useNavigation } from "@react-navigation/native";
-
-interface ArtistListItemProps {
-  name: string;
-  country?: string;
-  type?: string;
-  height: number;
-  onPress?: () => void;
-}
-
-export const ArtistListItem = ({name,country = "GLOBAL",type = "GROUP",height,onPress,}: ArtistListItemProps) => {
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    let isMounted = true;
-    getArtistImage(name).then((url) => {
-      if (isMounted && url) setImageUrl(url);
-    });
-    return () => {
-      isMounted = false;
-    };
-  }, [name]);
-
-  const imageSize = height * 0.65;
-
-  return (
-    <TouchableOpacity
-      activeOpacity={0.7}
-      style={[styles.itemContainer, { height }]}
-      onPress={onPress}
-    >
-      <View style={[styles.imageContainer, { width: imageSize, height: imageSize }]}>
-        <RoundImage
-          source={imageUrl || undefined}
-          size={imageSize}
-        />
-      </View>
-
-      <View style={styles.infoContainer}>
-        <Text style={styles.artistName} numberOfLines={1}>
-          {name}
-        </Text>
-        <Text style={styles.subtitle} numberOfLines={1}>
-          {country.toUpperCase()} • {type.toUpperCase()}
-        </Text>
-      </View>
-
-      <View style={styles.arrowContainer}>
-        <Text style={styles.arrow}>›</Text>
-      </View>
-    </TouchableOpacity>
-  );
-};
 
 export const AllArtistsScreen = () => {
   const [exploreArtists, setExploreArtists] = useState<any[]>([]);
@@ -222,42 +170,6 @@ const styles = StyleSheet.create({
   listContent: {
     paddingBottom: 24,
     gap: 8,
-  },
-  itemContainer: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 8,
-  },
-  imageContainer: {
-    overflow: "hidden",
-  },
-  infoContainer: {
-    flex: 1,
-    marginLeft: 16,
-    justifyContent: "center",
-  },
-  artistName: {
-    color: "#FFFFFF",
-    fontSize: 18,
-    fontWeight: "bold",
-    marginBottom: 4,
-  },
-  subtitle: {
-    color: "#6E7687",
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1,
-  },
-  arrowContainer: {
-    paddingLeft: 12,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  arrow: {
-    color: "#6E7687",
-    fontSize: 26,
-    fontWeight: "300",
   },
   // DÜZENLEME: Sadece sayfalama spinner'ının dikey boşluğu eklendi
   footerLoader: {

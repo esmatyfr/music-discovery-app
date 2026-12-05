@@ -1,60 +1,13 @@
 import React, { useEffect, useState } from "react";
 import {View,Text,StyleSheet,TouchableOpacity,FlatList,ActivityIndicator} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { SquareImage } from "../components/SquareImage";
+import { SongCard } from "../components/SongCard";
 import { StateView } from "../components/StateView";
-import { getExploreSongs, formatDuration } from "../api/client";
+import { getExploreSongs } from "../api/client";
 import { UnifiedMusicItem } from "../storage";
 import { useMusic } from "../storage/MusicContext";
 import { COLORS } from "../constants/theme";
 import { useNavigation } from "@react-navigation/native";
-
-interface SongListItemProps {
-  id: string;
-  index: number;
-  title: string;
-  artistName?: string;
-  releaseId?: string;
-  durationMs?: number;
-  onPress?: () => void;
-  onFavoritePress?: () => void;
-  isFavorite?: boolean;
-}
-
-export const SongListItem = ({index,title,artistName = "Bilinmeyen Sanatçı",releaseId,durationMs,onPress,onFavoritePress,isFavorite = false,}: SongListItemProps) => {
-  const coverUrl = releaseId
-    ? `https://coverartarchive.org/release/${releaseId}/front-250`
-    : undefined;
-
-  return (
-    <TouchableOpacity
-      activeOpacity={0.7}
-      style={styles.trackRow}
-      onPress={onPress}
-    >
-      <Text style={styles.trackNumber}>{index + 1}</Text>
-      <SquareImage source={coverUrl} size={48} />
-      <View style={styles.trackInfo}>
-        <Text style={styles.trackTitle} numberOfLines={1}>
-          {title || "İsimsiz Şarkı"}
-        </Text>
-        <Text style={styles.trackArtist} numberOfLines={1}>
-          {artistName}
-        </Text>
-      </View>
-      <Text style={styles.trackDuration}>{formatDuration(durationMs)}</Text>
-      <TouchableOpacity
-        style={styles.favoriteButton}
-        activeOpacity={0.6}
-        onPress={onFavoritePress}
-      >
-        <Text style={[styles.favoriteIcon, isFavorite && styles.favoriteActive]}>
-          {isFavorite ? "❤️" : "🤍"}
-        </Text>
-      </TouchableOpacity>
-    </TouchableOpacity>
-  );
-};
 
 export const AllSongsScreen = () => {
   const { addToRecent, isFav, toggleFav } = useMusic();
@@ -207,7 +160,7 @@ export const AllSongsScreen = () => {
             };
 
             return (
-              <SongListItem
+              <SongCard
                 id={item.id}
                 index={index}
                 title={item.title}
@@ -251,50 +204,6 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingBottom: 24,
-  },
-  trackRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 10,
-  },
-  trackNumber: {
-    width: 24,
-    color: COLORS?.textSecondary || "#8E9BAE",
-    fontSize: 14,
-    fontWeight: "bold",
-    textAlign: "center",
-    marginRight: 8,
-  },
-  trackInfo: {
-    flex: 1,
-    marginLeft: 12,
-    justifyContent: "center",
-  },
-  trackTitle: {
-    color: COLORS?.text || "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "600",
-    marginBottom: 2,
-  },
-  trackArtist: {
-    color: COLORS?.textSecondary || "#8E9BAE",
-    fontSize: 13,
-  },
-  trackDuration: {
-    color: COLORS?.textSecondary || "#8E9BAE",
-    fontSize: 13,
-    marginLeft: 8,
-  },
-  favoriteButton: {
-    paddingLeft: 12,
-    paddingVertical: 4,
-  },
-  favoriteIcon: {
-    fontSize: 16,
-    opacity: 0.7,
-  },
-  favoriteActive: {
-    opacity: 1,
   },
   footerLoader: {
     paddingVertical: 16,
